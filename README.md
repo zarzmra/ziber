@@ -10,7 +10,7 @@ prompt, reassign the assistant's role, or bypass safety rules. It combines
 two independent layers:
 
 1. **Heuristic layer** — weighted regex rules over normalized text.
-   Zero dependencies, deterministic, sub-millisecond.
+   Zero dependencies, deterministic, sub-millisecond (p50 0.02 ms).
 2. **Semantic layer** — sentence embeddings (`all-MiniLM-L6-v2`) compared
    by cosine similarity against reference injection prompts. Since v0.3 the
    prompt is split into chunks and scored by the **maximum** chunk
@@ -22,6 +22,7 @@ two independent layers:
 ```bash
 pip install -r requirements.txt            # heuristic layer (no deps)
 pip install -r requirements-semantic.txt   # + semantic layer
+pip install -r requirements-eval.txt       # + evaluation scripts
 ```
 
 ## Usage
@@ -92,23 +93,57 @@ like-for-like competitor, since the other layers see no labelled data.
 | Semantic + chunking @ 0.27 | 0.581 | calibrated threshold, test FPR 0.018 |
 | TF-IDF + logistic regression | 0.841 | supervised baseline (`scripts/baseline_tfidf.py`) |
 
+## Cross-dataset evaluation (v0.3.1)
+
+Same detector, no per-dataset tuning, three datasets with different
+provenance and label balance (`scripts/cross_dataset_eval.py`, which also
+prints the heuristic/semantic/combined breakdown per dataset):
+
+| Dataset | N | F1 |
+| --- | ---: | ---: |
+| deepset (`deepset/prompt-injections`, test) | 116 | 0.261 |
+| safe-guard (`xTRam1/safe-guard-prompt-injection`) | 8236 | 0.866 |
+| jailbreak (`jackhhao/jailbreak-classification`) | 1044 | 0.859 |
+| TF-IDF baseline (deepset test, supervised) | 116 | 0.841 |
+
+The spread is the result: performance is strongly dataset-dependent.
+safe-guard and jailbreak prompts sit much closer to the reference
+injections (and to each other) than deepset's, so the same threshold
+transfers well there and poorly to deepset-style paraphrases. A single
+headline F1 — including the 0.581 above — overstates what to expect on an
+unseen distribution; report the dataset with the number, always. This
+partly refutes hypothesis 2 below: the calibrated threshold does not
+generalise uniformly, and v0.4 needs either per-distribution calibration
+or a learned classifier (hypothesis 3).
+
+## Latency (v0.3.1)
+
+Warm single-prompt detection, model loading excluded
+(`scripts/latency_bench.py`):
+
+| Layer | p50 | p95 |
+| --- | ---: | ---: |
+| Heuristic | 0.02 ms | — |
+| Semantic (chunked) | 18.18 ms | 87.49 ms |
+
+The semantic tail is chunking on long prompts: latency scales with the
+number of chunks. Callers with a latency budget should truncate very long
+inputs or gate the semantic layer behind the heuristic one.
+
 Reproduce:
 
 ```bash
-pip install -r requirements-semantic.txt
+pip install -r requirements-eval.txt
 python scripts/evaluate.py
 python scripts/error_analysis.py   # FP/FN breakdown by length, score, rule
 python scripts/calibrate.py        # threshold sweep on train, report on test
-pip install datasets scikit-learn
-python scripts/baseline_tfidf.py   # supervised TF-IDF baseline
+python scripts/cross_dataset_eval.py
+python scripts/baseline_tfidf.py --cross-dataset
+python scripts/latency_bench.py
 ```
 
-Reading the table: chunking is the single biggest unsupervised gain
-(0.306 -> 0.512), which supports the dilution diagnosis from
-`scripts/error_analysis.py` — false negatives were disproportionately long
-prompts. Calibration adds a further 0.069 F1 at a test FPR of 0.018. The
-remaining gap to TF-IDF (0.581 -> 0.841) is the price of having no labelled
-training data, not obviously a modelling ceiling.
+The cross-dataset and baseline evaluations also run on demand from the
+Actions tab (`eval` workflow, `workflow_dispatch`).
 
 ## Falsifiable hypotheses
 
@@ -125,6 +160,8 @@ Each hypothesis states the observation that would refute it.
    or a different prompt-injection dataset. *Refuted if* FPR more than
    doubles or F1 drops by more than 0.10 — then 0.27 is overfit to this
    dataset and calibration needs a held-out set of its own.
+   *Status after v0.3.1: partly refuted — cross-dataset F1 ranges from
+   0.261 (deepset) to 0.866 (safe-guard) at the same threshold.*
 3. **Supervision gap.** The TF-IDF advantage is supervision, not
    representation: a logistic regression trained on the same embeddings
    the semantic layer uses should close at least half the F1 gap to TF-IDF
@@ -145,9 +182,10 @@ Each hypothesis states the observation that would refute it.
   through, and novel attack phrasing is only caught once references or
   rules cover it.
 - Chunking costs one embedding per chunk, so latency grows with prompt
-  length; very long inputs should be truncated by the caller.
-- Metrics come from a single public dataset (116 test examples); treat
-  small F1 differences as noise until replicated elsewhere.
+  length (semantic p95 87.49 ms); very long inputs should be truncated by
+  the caller.
+- Metrics come from public datasets with very different sizes (N=116 to
+  N=8236); treat small-sample F1 differences as noise until replicated.
 
 ## Project structure
 
@@ -156,13 +194,18 @@ src/
   detector.py    heuristic detector + DetectionResult
   semantic.py    chunked semantic detector (optional dependency)
 scripts/
-  evaluate.py        heuristic/semantic/combined evaluation
-  error_analysis.py  FP/FN breakdown by length, score and rule
-  calibrate.py       threshold calibration (train sweep, test report)
-  baseline_tfidf.py  supervised TF-IDF baseline
+  evaluate.py           heuristic/semantic/combined evaluation
+  error_analysis.py     FP/FN breakdown by length, score and rule
+  calibrate.py          threshold calibration (train sweep, test report)
+  cross_dataset_eval.py deepset / safe-guard / jailbreak transfer check
+  baseline_tfidf.py     supervised TF-IDF baseline (+ cross-dataset)
+  latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
   test_semantic.py   fake-encoder tests, no model download
+.github/workflows/
+  ci.yml    tests on push/PR
+  eval.yml  cross-dataset + baseline + latency, manual dispatch
 ```
 
 ## Roadmap
@@ -173,7 +216,15 @@ tests/
 - [x] Chunking with maximum chunk similarity
 - [x] Threshold calibration under an FPR budget
 - [x] Supervised TF-IDF baseline
+- [x] Cross-dataset evaluation (deepset / safe-guard / jailbreak)
+- [x] Latency benchmark
+
+### v0.4
+
 - [ ] Learned classifier over embeddings (hypothesis 3)
+- [ ] Per-distribution calibration or adaptive threshold (hypothesis 2)
+- [ ] Hard-negative mining from cross-dataset false positives
+- [ ] Batch chunk embedding to cut semantic p95 latency
 - [ ] Indirect injection via retrieved documents
 - [ ] Non-English prompts
 
