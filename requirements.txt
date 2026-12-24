@@ -1,0 +1,2 @@
+# No runtime dependencies. pytest is only needed to run the test suite.
+pytest>=7.0
