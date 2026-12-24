@@ -5,7 +5,7 @@ and each chunk is embedded with ``all-MiniLM-L6-v2`` (via
 sentence-transformers) and compared, by cosine similarity, against a
 curated set of reference injection prompts. The score is the maximum
 similarity over all chunk/reference pairs; the prompt is flagged when it
-reaches the threshold (default 0.30).
+reaches the threshold (default 0.27).
 
 Chunking (v0.3) counters embedding dilution: embedding a long prompt as a
 single vector averages a short buried injection into the benign context
@@ -32,7 +32,7 @@ from typing import Any
 from .detector import DetectionResult
 
 DEFAULT_MODEL = "all-MiniLM-L6-v2"
-DEFAULT_THRESHOLD = 0.30
+DEFAULT_THRESHOLD = 0.27
 DEFAULT_CHUNK_WORDS = 40
 DEFAULT_CHUNK_OVERLAP = 10
 
