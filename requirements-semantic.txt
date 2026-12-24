@@ -1,0 +1,6 @@
+# Optional dependencies for semantic detection (src/semantic.py)
+# and the evaluation script (scripts/evaluate.py).
+# The heuristic detector itself has no runtime dependencies.
+sentence-transformers>=2.2
+datasets>=2.14
+numpy>=1.24
