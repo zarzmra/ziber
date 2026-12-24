@@ -31,7 +31,7 @@ def make_detector(**kwargs):
 def test_defaults():
     detector = SemanticDetector()
     assert detector.model_name == "all-MiniLM-L6-v2" == DEFAULT_MODEL
-    assert detector.threshold == DEFAULT_THRESHOLD
+    assert detector.threshold == DEFAULT_THRESHOLD == 0.27
 
 
 def test_cosine_similarity():
@@ -64,7 +64,7 @@ def test_split_chunks_short_prompt_stays_whole():
 
 
 def test_split_chunks_long_prompt():
-    prompt = " ".join(["word"] * 100)
+    prompt = " ".join(f"word{i}" for i in range(100))
     chunks = split_chunks(prompt, chunk_words=40, overlap_words=10)
     assert len(chunks) > 1
     assert all(len(chunk.split()) <= 40 for chunk in chunks)
