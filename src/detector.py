@@ -129,8 +129,8 @@ class PromptInjectionDetector:
             threshold=self.threshold,
         )
 
-    def detect_semantic(self, prompt: str, threshold: float = 0.30) -> DetectionResult:
-        """Semantic detection via sentence embeddings (v0.2).
+    def detect_semantic(self, prompt: str, threshold: float = 0.27) -> DetectionResult:
+        """Semantic detection via sentence embeddings  (chunked, v0.3).
 
         Delegates to :class:`src.semantic.SemanticDetector`
         (``all-MiniLM-L6-v2``, cosine similarity against reference
