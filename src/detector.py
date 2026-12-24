@@ -3,7 +3,8 @@
 The detector normalizes a prompt, applies a set of weighted heuristic
 rules (regular expressions), and sums the weights of the rules that match
 into a risk score between 0.0 and 1.0. A prompt is flagged when its score
-reaches the configured threshold.
+reaches the configured threshold. Semantic detection lives in
+``src.semantic`` and is exposed here as :meth:`detect_semantic`.
 """
 
 from __future__ import annotations
@@ -12,6 +13,10 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .semantic import SemanticDetector
 
 
 @dataclass(frozen=True)
@@ -111,6 +116,7 @@ class PromptInjectionDetector:
             raise ValueError("threshold must be between 0.0 and 1.0")
         self.threshold = threshold
         self.rules = rules
+        self._semantic_detector: SemanticDetector | None = None
 
     def detect(self, prompt: str) -> DetectionResult:
         text = normalize(prompt or "")
@@ -123,17 +129,20 @@ class PromptInjectionDetector:
             threshold=self.threshold,
         )
 
-    def detect_semantic(self, prompt: str) -> DetectionResult:
-        """Semantic detection placeholder.
+    def detect_semantic(self, prompt: str, threshold: float = 0.30) -> DetectionResult:
+        """Semantic detection via sentence embeddings (v0.2).
 
-        Planned: embed the prompt and compare it against a curated set of
-        known injection intents, then blend that similarity with the
-        heuristic score from :meth:`detect`. Not implemented yet.
+        Delegates to :class:`src.semantic.SemanticDetector`
+        (``all-MiniLM-L6-v2``, cosine similarity against reference
+        injection prompts, default threshold 0.30). The embedding model
+        is loaded lazily on first use and then cached; it requires the
+        optional dependencies in ``requirements-semantic.txt``.
         """
-        raise NotImplementedError(
-            "detect_semantic is not implemented yet; use detect() for "
-            "heuristic scoring. Semantic detection is on the roadmap."
-        )
+        from .semantic import SemanticDetector
+
+        if self._semantic_detector is None or self._semantic_detector.threshold != threshold:
+            self._semantic_detector = SemanticDetector(threshold=threshold)
+        return self._semantic_detector.detect_semantic(prompt)
 
 
 def detect_prompt_injection(prompt: str, threshold: float = 0.5) -> DetectionResult:
