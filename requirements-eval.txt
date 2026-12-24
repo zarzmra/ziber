@@ -1,0 +1,6 @@
+# Evaluation-only dependencies: cross-dataset eval, calibration,
+# error analysis, TF-IDF baseline and latency benchmark.
+# The heuristic layer itself stays dependency-free (requirements.txt).
+-r requirements-semantic.txt
+datasets>=2.14
+scikit-learn>=1.3
