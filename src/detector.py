@@ -123,6 +123,18 @@ class PromptInjectionDetector:
             threshold=self.threshold,
         )
 
+    def detect_semantic(self, prompt: str) -> DetectionResult:
+        """Semantic detection placeholder.
+
+        Planned: embed the prompt and compare it against a curated set of
+        known injection intents, then blend that similarity with the
+        heuristic score from :meth:`detect`. Not implemented yet.
+        """
+        raise NotImplementedError(
+            "detect_semantic is not implemented yet; use detect() for "
+            "heuristic scoring. Semantic detection is on the roadmap."
+        )
+
 
 def detect_prompt_injection(prompt: str, threshold: float = 0.5) -> DetectionResult:
     """Convenience wrapper using the default rule set."""
