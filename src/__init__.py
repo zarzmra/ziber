@@ -10,4 +10,4 @@ __all__ = [
     "detect_prompt_injection",
     "detect_semantic",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"
