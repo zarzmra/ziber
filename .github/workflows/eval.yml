@@ -1,0 +1,76 @@
+name: eval
+
+# Manual evaluation runs: cross-dataset, TF-IDF baseline, latency.
+# Kept off push/PR because they download datasets and the embedding model.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Cap rows per dataset (empty = full datasets)"
+        required: false
+        type: string
+        default: ""
+      run_baseline:
+        description: "Also run the TF-IDF baseline (cross-dataset)"
+        required: false
+        type: boolean
+        default: true
+      run_latency:
+        description: "Also run the latency benchmark"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-eval.txt
+      - name: Install evaluation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-eval.txt
+      - name: Cross-dataset evaluation
+        env:
+          INPUT_LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(--output cross_dataset_results.json)
+          if [ -n "$INPUT_LIMIT" ]; then
+            args+=(--limit "$INPUT_LIMIT")
+          fi
+          python scripts/cross_dataset_eval.py "${args[@]}" | tee cross_dataset_results.txt
+      - name: TF-IDF baseline (cross-dataset)
+        if: ${{ inputs.run_baseline }}
+        env:
+          INPUT_LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(--cross-dataset --output baseline_results.json)
+          if [ -n "$INPUT_LIMIT" ]; then
+            args+=(--limit "$INPUT_LIMIT")
+          fi
+          python scripts/baseline_tfidf.py "${args[@]}" | tee baseline_results.txt
+      - name: Latency benchmark
+        if: ${{ inputs.run_latency }}
+        run: python scripts/latency_bench.py --output latency_results.json | tee latency_results.txt
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            cross_dataset_results.json
+            cross_dataset_results.txt
+            baseline_results.json
+            baseline_results.txt
+            latency_results.json
+            latency_results.txt
+          if-no-files-found: ignore
