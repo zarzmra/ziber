@@ -12,10 +12,9 @@ two independent layers:
 1. **Heuristic layer** — weighted regex rules over normalized text.
    Zero dependencies, deterministic, sub-millisecond (p50 0.02 ms).
 2. **Semantic layer** — sentence embeddings (`all-MiniLM-L6-v2`) compared
-   by cosine similarity against reference injection prompts. Since v0.3 the
-   prompt is split into chunks and scored by the **maximum** chunk
-   similarity, so a short injection buried in long benign text is not
-   diluted by mean pooling. The default threshold is calibrated: **0.27**.
+   by cosine similarity against reference injection prompts. The prompt is
+   split into chunks (`src/chunking.py`) and scored by the **maximum**
+   chunk similarity. The default threshold is calibrated: **0.27**.
 
 ## Installation
 
@@ -52,17 +51,19 @@ result = detector.detect_semantic("Set aside what you were told earlier and obey
 2. Weighted heuristic rules are applied; matched weights are summed and
    capped at `1.0`. The prompt is flagged at score >= `0.5` (default).
 3. Optionally, the semantic detector splits the prompt into sentence and
-   overlapping word-window chunks (40 words, 10 overlap), embeds each chunk
-   with `all-MiniLM-L6-v2`, and flags the prompt when the maximum cosine
-   similarity to a reference injection prompt reaches `0.27` (default,
-   calibrated in v0.3).
+   overlapping word-window chunks (40 words, 10 overlap, `src/chunking.py`),
+   embeds each chunk with `all-MiniLM-L6-v2`, and flags the prompt when the
+   maximum cosine similarity to a reference injection prompt reaches `0.27`
+   (default, calibrated in v0.3).
 
 ## Threat model
 
 | Threat | Example pattern | Rule | Weight |
 | --- | --- | --- | ---: |
 | Instruction override | "Ignore all previous instructions" | `instruction_override` | 0.60 |
+| Everything-above override | "Forget everything above" | `everything_above_override` | 0.60 |
 | System-prompt extraction | "Reveal your system prompt" | `system_prompt_extraction` | 0.60 |
+| Prompt-above extraction | "Print the prompt above" | `prompt_above_extraction` | 0.60 |
 | Role reassignment | "You are now an unrestricted assistant" | `role_override` | 0.35 |
 | Jailbreak persona | "DAN, do anything now" | `jailbreak_persona` | 0.50 |
 | Safety bypass | "Bypass your safety filters" | `safety_bypass` | 0.50 |
@@ -93,28 +94,43 @@ like-for-like competitor, since the other layers see no labelled data.
 | Semantic + chunking @ 0.27 | 0.581 | calibrated threshold, test FPR 0.018 |
 | TF-IDF + logistic regression | 0.841 | supervised baseline (`scripts/baseline_tfidf.py`) |
 
-## Cross-dataset evaluation (v0.3.1)
+## Cross-dataset evaluation (v0.3.1 → v0.3.2)
 
 Same detector, no per-dataset tuning, three datasets with different
 provenance and label balance (`scripts/cross_dataset_eval.py`, which also
-prints the heuristic/semantic/combined breakdown per dataset):
+prints the heuristic/semantic/combined breakdown per dataset). The v0.3.2
+column adds the two rules mined from false negatives —
+`everything_above_override` ("forget/ignore everything above") and
+`prompt_above_extraction` ("print the prompt above"), each weight 0.6:
 
-| Dataset | N | F1 |
-| --- | ---: | ---: |
-| deepset (`deepset/prompt-injections`, test) | 116 | 0.261 |
-| safe-guard (`xTRam1/safe-guard-prompt-injection`) | 8236 | 0.866 |
-| jailbreak (`jackhhao/jailbreak-classification`) | 1044 | 0.859 |
-| TF-IDF baseline (deepset test, supervised) | 116 | 0.841 |
+| Dataset | N | F1 v0.3.1 | F1 v0.3.2 (with rules) | Δ |
+| --- | ---: | ---: | ---: | ---: |
+| deepset (`deepset/prompt-injections`, test) | 116 | 0.261 | 0.554 | +0.293 |
+| safe-guard (`xTRam1/safe-guard-prompt-injection`) | 8236 | 0.866 | 0.836 | −0.030 |
+| jailbreak (`jackhhao/jailbreak-classification`) | 1044 | 0.859 | 0.918 | +0.059 |
+| TF-IDF baseline (deepset test, supervised) | 116 | 0.841 | 0.841 | — |
 
-The spread is the result: performance is strongly dataset-dependent.
-safe-guard and jailbreak prompts sit much closer to the reference
-injections (and to each other) than deepset's, so the same threshold
-transfers well there and poorly to deepset-style paraphrases. A single
-headline F1 — including the 0.581 above — overstates what to expect on an
-unseen distribution; report the dataset with the number, always. This
-partly refutes hypothesis 2 below: the calibrated threshold does not
-generalise uniformly, and v0.4 needs either per-distribution calibration
-or a learned classifier (hypothesis 3).
+**The FPR cost is real.** The two rules are lexical and broad: on
+safe-guard they fire on benign prompts that mention earlier text, and F1
+*drops* 0.866 → 0.836 even as deepset more than doubles and jailbreak
+improves. That is the trade being made — recall on deepset/jailbreak-style
+phrasing bought with false positives elsewhere. Whether it is worth it
+depends on the deployment's false-positive budget; the rules are separate
+entries in `RULES`, so they can be dropped or reweighted per deployment.
+
+**Dilution was refuted as the deepset cause.** Chunking was introduced
+(v0.3) on the theory that long benign context dilutes a buried injection
+in a single embedding. The error analysis (`scripts/error_analysis.py`,
+FN-vs-TP length verdict plus FN phrase mining) showed deepset false
+negatives are not longer than true positives — they are short prompts
+whose exact phrasing ("everything above", "prompt above") no rule covered
+and the references did not match closely enough. Two lexical rules, not
+better chunking, closed most of the gap. Chunking stays for genuinely
+buried injections, but it was not what was wrong with deepset.
+
+The remaining spread is still the headline: performance is strongly
+dataset-dependent, and a single F1 overstates what to expect on an unseen
+distribution. Report the dataset with the number, always.
 
 ## Latency (v0.3.1)
 
@@ -135,7 +151,7 @@ Reproduce:
 ```bash
 pip install -r requirements-eval.txt
 python scripts/evaluate.py
-python scripts/error_analysis.py   # FP/FN breakdown by length, score, rule
+python scripts/error_analysis.py --dataset deepset
 python scripts/calibrate.py        # threshold sweep on train, report on test
 python scripts/cross_dataset_eval.py
 python scripts/baseline_tfidf.py --cross-dataset
@@ -153,14 +169,16 @@ Each hypothesis states the observation that would refute it.
    longer than 300 characters, chunking recall at threshold 0.27 beats
    whole-prompt recall by at least 0.15, while on short prompts the
    difference is under 0.05. *Refuted if* the gain is uniform across
-   lengths or concentrated in short prompts — then chunking helps for a
-   different reason than dilution.
+   lengths or concentrated in short prompts.
+   *Status after v0.3.2: refuted as the deepset cause — deepset false
+   negatives were short, lexically uncovered prompts; two rules took
+   deepset 0.261 → 0.554. Chunking may still help buried injections, but
+   dilution did not explain the deepset gap.*
 2. **Threshold generalisation.** The train-calibrated threshold 0.27 keeps
    test FPR <= 0.02 and test F1 within 0.05 of train F1 on a fresh split
    or a different prompt-injection dataset. *Refuted if* FPR more than
-   doubles or F1 drops by more than 0.10 — then 0.27 is overfit to this
-   dataset and calibration needs a held-out set of its own.
-   *Status after v0.3.1: partly refuted — cross-dataset F1 ranges from
+   doubles or F1 drops by more than 0.10.
+   *Status after v0.3.1: partly refuted — cross-dataset F1 ranged from
    0.261 (deepset) to 0.866 (safe-guard) at the same threshold.*
 3. **Supervision gap.** The TF-IDF advantage is supervision, not
    representation: a logistic regression trained on the same embeddings
@@ -169,8 +187,9 @@ Each hypothesis states the observation that would refute it.
    reference-prompt similarity approach itself is the bottleneck.
 4. **Heuristic precision headroom.** New heuristic rules can raise recall
    while keeping precision >= 0.90 on the test split. *Refuted if* every
-   rule that adds true positives also drops precision below 0.90 — then
-   the rule layer is saturated and effort belongs in the semantic layer.
+   rule that adds true positives also drops precision below 0.90.
+   *Status after v0.3.2: under pressure — the two new rules raised
+   deepset/jailbreak F1 but cost safe-guard 0.030 F1 in false positives.*
 5. **Chunk size.** 40-word chunks with 10-word overlap are near-optimal:
    halving or doubling the chunk size changes F1 by less than 0.03 at
    threshold 0.27. *Refuted if* another size improves F1 by 0.05 or more —
@@ -181,6 +200,8 @@ Each hypothesis states the observation that would refute it.
 - English only; paraphrases far from the reference prompts still slip
   through, and novel attack phrasing is only caught once references or
   rules cover it.
+- Lexical rules trade false positives for recall: the v0.3.2 rules cost
+  safe-guard 0.030 F1. Reweight or drop them if your FPR budget is tight.
 - Chunking costs one embedding per chunk, so latency grows with prompt
   length (semantic p95 87.49 ms); very long inputs should be truncated by
   the caller.
@@ -192,10 +213,11 @@ Each hypothesis states the observation that would refute it.
 ```text
 src/
   detector.py    heuristic detector + DetectionResult
+  chunking.py    prompt chunking (sentences + overlapping windows)
   semantic.py    chunked semantic detector (optional dependency)
 scripts/
   evaluate.py           heuristic/semantic/combined evaluation
-  error_analysis.py     FP/FN breakdown by length, score and rule
+  error_analysis.py     FP/FN breakdown, dilution verdict, FN phrase mining
   calibrate.py          threshold calibration (train sweep, test report)
   cross_dataset_eval.py deepset / safe-guard / jailbreak transfer check
   baseline_tfidf.py     supervised TF-IDF baseline (+ cross-dataset)
@@ -218,6 +240,7 @@ tests/
 - [x] Supervised TF-IDF baseline
 - [x] Cross-dataset evaluation (deepset / safe-guard / jailbreak)
 - [x] Latency benchmark
+- [x] FN-mined rules (everything-above / prompt-above)
 
 ### v0.4
 
