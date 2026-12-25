@@ -297,6 +297,18 @@ So the next lever is provenance, not scoring: `src/taint.py` is a monitor-only *
 
 Defaults unchanged: heuristic-only. Semantic, supervised, PIGuard, conversation monitor and taint are all opt-in or monitor-only.
 
+### v0.4.3: triple view, Tier2 TF-IDF, LoRA script
+
+Normalization is now a **triple view** (`src/normalize.py: views()`): raw, deobfuscated, rot13-decoded, scored OR. It **restores F1 0.481** under obfuscation with **cero FP** on benign. The rot13 view was suspected destructive -- gibberish benign text tripping rules -- **refutado**: zero false positives.
+
+**Tier2 TF-IDF** (`scripts/tier2_tfidf_eval.py`): word TF-IDF over the joined conversation, 5-fold CV, **AUC 0.826, recall 0.590 at FPR 0.169** (Youden point). That beats pooling (0.571, sin umbral util) and the SLM judge (0/4) by a lot. Caveat: Tier2/benign are templated in-script conversations, so TF-IDF may learn template vocabulary; FPR 0.169 is not enforcement-grade. Monitor-only stands.
+
+**LoRA script, no ejecutado** (`scripts/train_lora.py`): written and ready, **not run, no results claimed**. Run it when there is GPU time and non-templated Tier2 data; the bar to beat is TF-IDF 0.826/0.590/0.169.
+
+| v0.4.3 | Triple view / Tier2 TF-IDF / LoRA? | Restaura 0.481, cero FP, rot13 destructivo refutado; Tier2 AUC 0.826 recall 0.590 FPR 0.169; LoRA script no ejecutado |
+
+Defaults unchanged: heuristic-only.
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
