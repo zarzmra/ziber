@@ -309,6 +309,16 @@ Normalization is now a **triple view** (`src/normalize.py: views()`): raw, deobf
 
 Defaults unchanged: heuristic-only.
 
+### v0.4.4: rot13 ablation, sin IA
+
+**ROT13 ablation** (`scripts/rot13_ablation.py`): multi-view ya existe (v0.4.3), so this isolates its third view. Same deepset test protocol as the adversarial eval -- label-1 prompts ROT13-encoded, benign left clean -- scored by the default heuristic detector over each view, **sin IA** (no semantic layer loaded). **Con vista ROT13: F1 0.481**, the clean heuristic F1 restored. **Sin vista ROT13** (raw + deobfuscated only): **F1 0**, no true positives on encoded attacks. The view is doing all the work; nothing else in the pipeline sees through ROT13.
+
+**LoRA script, no ejecutado** (`scripts/train_lora.py`): still not run -- sin GPU, no results claimed. The bar to beat remains Tier2 TF-IDF 0.826/0.590/0.169.
+
+| v0.4.4 | ROT13 ablation, sin IA? | Con vista 0.481, sin vista 0; multi-view ya; LoRA script no ejecutado sin GPU |
+
+Defaults unchanged: heuristic-only.
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
