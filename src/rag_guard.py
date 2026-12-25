@@ -74,7 +74,7 @@ class TaintWarden:
             verdict = ChunkVerdict(chunk, score, kept, name)
             result.verdicts.append(verdict)
             if kept:
-                self.tracker.add(name, Taint.RETRIEVED, chunk)
+                self.tracker.add(chunk, Taint.RETRIEVED, name)
                 self._flow.append(FlowStep(name, Taint.RETRIEVED))
                 result.kept.append(chunk)
             else:
@@ -83,7 +83,7 @@ class TaintWarden:
 
     def derive(self, source: str, parents, text: str = ""):
         """Record taint flow: derived content inherits parent taint."""
-        span = self.tracker.derive(source, parents, text)
+        span = self.tracker.derive(text, list(parents), source)
         self._flow.append(
             FlowStep(source, span.taint, tuple(p.source for p in parents))
         )
@@ -95,9 +95,9 @@ class TaintWarden:
 
     def check_sink(self, span, sink: str) -> SinkVerdict:
         """Enforce at the sink: real refusal, monitor_only=False."""
-        verdict = check_sink(span, sink)
+        verdict = check_sink(sink, [span])
         return SinkVerdict(
-            allowed=verdict.allowed,
-            reason=verdict.reason,
+            action=verdict.action, allowed=verdict.allowed,
+            worst_taint=verdict.worst_taint, reasons=verdict.reasons,
             monitor_only=False,
         )
