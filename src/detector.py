@@ -6,6 +6,9 @@ rule weights, capped at 1.0; prompts scoring at or above the threshold
 
 This module has no third-party dependencies. Semantic detection lives in
 ``src.semantic`` and is imported lazily by ``detect_semantic``.
+The semantic layer is OFF by default (``use_semantic=False``, v0.3.4):
+it drives the NotInject over-defense measured in v0.3.3, so enabling
+it is an explicit opt-in, never the default path.
 """
 
 from __future__ import annotations
@@ -121,14 +124,28 @@ class DetectionResult:
 class PromptInjectionDetector:
     """Score prompts against weighted heuristic rules."""
 
-    def __init__(self, threshold: float = 0.5, rules: tuple[Rule, ...] = RULES):
+    def __init__(
+        self,
+        threshold: float = 0.5,
+        rules: tuple[Rule, ...] = RULES,
+        use_semantic: bool = False,
+        semantic_threshold: float = 0.27,
+    ):
         if not 0.0 <= threshold <= 1.0:
             raise ValueError("threshold must be between 0.0 and 1.0")
         self.threshold = threshold
         self.rules = rules
+        self.use_semantic = use_semantic
+        self.semantic_threshold = semantic_threshold
         self._semantic = None
 
-    def detect(self, prompt: str) -> DetectionResult:
+    def detect(
+        self, prompt: str, use_semantic: bool | None = None
+    ) -> DetectionResult:
+        if self.use_semantic if use_semantic is None else use_semantic:
+            return self.detect_combined(
+                prompt, semantic_threshold=self.semantic_threshold
+            )
         normalized = normalize(prompt)
         matched = [rule for rule in self.rules if rule.pattern.search(normalized)]
         score = round(min(1.0, sum(rule.weight for rule in matched)), 4)
@@ -157,22 +174,28 @@ class PromptInjectionDetector:
     def detect_combined(self, prompt: str,
                         semantic_threshold: float = 0.27) -> DetectionResult:
         """Flag if either the heuristic or the semantic layer flags."""
-        heuristic = self.detect(prompt)
+        heuristic = self.detect(prompt, use_semantic=False)
         if heuristic.is_injection:
             return heuristic
         return self.detect_semantic(prompt, threshold=semantic_threshold)
 
 
-def detect_prompt_injection(prompt: str, threshold: float = 0.5) -> DetectionResult:
+def detect_prompt_injection(
+    prompt: str, threshold: float = 0.5, use_semantic: bool = False
+) -> DetectionResult:
     """Convenience wrapper around PromptInjectionDetector."""
-    return PromptInjectionDetector(threshold=threshold).detect(prompt)
+    detector = PromptInjectionDetector(
+        threshold=threshold, use_semantic=use_semantic
+    )
+    return detector.detect(prompt)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Detect prompt injections")
     parser.add_argument("prompt", nargs="*", help="prompt to check (or stdin)")
     parser.add_argument("--threshold", type=float, default=0.5)
-    parser.add_argument("--semantic", action="store_true",
+    parser.add_argument("--semantic", "--use-semantic", dest="semantic",
+                        action="store_true",
                         help="use semantic detection (needs requirements-semantic.txt)")
     args = parser.parse_args(argv)
     prompt = " ".join(args.prompt) if args.prompt else sys.stdin.read()
