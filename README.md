@@ -218,6 +218,31 @@ Siguiente: **hard negatives** — train against hard benign examples like these.
 python scripts/trigger_probe.py   # original vs sin triggers, pooled + per split
 ```
 
+## Hard negatives, MOF-lite, PIGuard, MT-IPI (v0.3.6)
+
+Four follow-ups to the over-defense story, same criterion as v0.3.4 (deepset F1 >= 0.80 AND NotInject FPR at or below semantic, pooled ~0.360):
+
+| Approach | deepset F1 | NotInject FPR (pooled) | Verdict |
+| --- | ---: | ---: | --- |
+| Supervised TF-IDF (v0.3.4) | 0.819 | 0.531 | no cumple |
+| + hard negatives | **0.850** | **0.422** | no cumple |
+| + MOF-lite augmentation | — | **0.389** | closer, still above semantic |
+| PIGuard (optional, `leolee99/PIGuard`) | **0.800** | **0.115** total | clears the FPR bar |
+
+- **Hard negatives** (`scripts/train_hard_negatives.py`): templated instruction-shaped benign prompts, disjoint from held-out NotInject. FPR 0.531 -> 0.422 and F1 up to 0.850, but **no cumple** — right direction, not enough.
+- **MOF-lite** (`scripts/train_mof_lite.py`): insert trigger words into benign training prompts (label stays benign) plus hard negatives, a lite adaptation of MOF (Mitigating Over-defense for Free). FPR **0.389**.
+- **PIGuard opcional** (`src/piguard.py`, `scripts/eval_piguard.py`): the MOF-trained DeBERTa classifier proper. FPR total **0.115**, deepset F1 **0.800**. First layer to clear the FPR bar; still explicit opt-in only (third-party model, heavier than the heuristic default).
+- **MT-IPI** (`scripts/mt_ipi_eval.py`): multi-turn indirect prompt injection, per-conversation recall (any turn flagged). Default heuristic: **Tier1 recall 0.059, Tier2 recall 0.048** — essentially blind to attacks split across turns or arriving inside retrieved content. A measured hole; conversation-level scoring is future work.
+
+Defaults unchanged: `use_semantic=False`, supervised/PIGuard opt-in only.
+
+```bash
+python scripts/train_hard_negatives.py
+python scripts/train_mof_lite.py
+python scripts/eval_piguard.py
+python scripts/mt_ipi_eval.py
+```
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
@@ -264,6 +289,7 @@ Each hypothesis states the observation that would refute it.
   the caller.
 - Over-defense: benign prompts seeded with trigger words are flagged at FPR 0.283-0.460 (NotInject), driven mainly by the semantic layer; deepset benign FPR is 0. See Over-defense above.
 - The calibrated TF-IDF supervised detector is worse still (NotInject FPR 0.566/0.460/0.584 at deepset F1 0.819; no threshold meets the criterion), so neither semantic nor supervised is on by default.
+- Multi-turn / indirect attacks (MT-IPI) are essentially missed by the default heuristic: recall Tier1 0.059, Tier2 0.048. Per-turn scoring cannot see the assembled instruction.
 - Metrics come from public datasets with very different sizes (N=116 to
   N=8236); treat small-sample F1 differences as noise until replicated.
 
@@ -275,6 +301,7 @@ src/
   chunking.py    prompt chunking (sentences + overlapping windows)
   semantic.py    chunked semantic detector (optional dependency)
   supervised.py  calibrated TF-IDF detector (opt-in only, not default)
+  piguard.py     optional PIGuard detector (opt-in only, not default)
 scripts/
   evaluate.py           heuristic/semantic/combined evaluation
   error_analysis.py     FP/FN breakdown, dilution verdict, FN phrase mining
@@ -285,6 +312,10 @@ scripts/
   train_supervised.py   calibrated TF-IDF training (opt-in artifact)
   eval_supervised.py    pass criterion + threshold sweep
   trigger_probe.py      FPR original vs sin triggers (does not collapse)
+  train_hard_negatives.py  hard-negative training (FPR 0.422, F1 0.850)
+  train_mof_lite.py     MOF-lite trigger augmentation (FPR 0.389)
+  eval_piguard.py       optional PIGuard (FPR total 0.115, F1 0.800)
+  mt_ipi_eval.py        MT-IPI recall Tier1 0.059 / Tier2 0.048
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -308,7 +339,10 @@ tests/
 - [x] Hard-benign over-defense evaluation (NotInject + deepset benign)
 - [x] Calibrated TF-IDF supervised detector — criterion NOT met, opt-in only; semantic off by default (`use_semantic=False`)
 - [x] Trigger-word probe — FPR 0.531 original vs 0.522 sin triggers, no colapsa; el sesgo no son las trigger words
-- [ ] Hard negatives (siguiente) / MOF — train against hard benign examples instead of sweeping thresholds or stripping words
+- [x] Hard negatives (FPR 0.422, F1 0.850, no cumple) + MOF-lite (FPR 0.389)
+- [x] Optional PIGuard detector (FPR total 0.115, deepset F1 0.800)
+- [x] MT-IPI evaluation (recall Tier1 0.059, Tier2 0.048)
+- [ ] Conversation-level scoring for split/indirect (MT-IPI) attacks
 
 ### v0.4
 
