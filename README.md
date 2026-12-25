@@ -15,6 +15,8 @@ two independent layers:
    by cosine similarity against reference injection prompts. The prompt is
    split into chunks (`src/chunking.py`) and scored by the **maximum**
    chunk similarity. The default threshold is calibrated: **0.27**.
+   **Off by default since v0.3.4** (`use_semantic=False`): it drives the
+   NotInject over-defense below, so enabling it is an explicit opt-in.
 
 ## Installation
 
@@ -179,6 +181,26 @@ python scripts/hard_benign_eval.py            # per-layer FPR, NotInject + deeps
 python scripts/hard_benign_eval.py --no-semantic
 ```
 
+## Supervised TF-IDF: criterion NOT met (v0.3.4)
+
+Can a supervised classifier replace the semantic layer without its over-defense? `src/supervised.py` is a calibrated TF-IDF detector (char_wb 3-5 grams + logistic regression, sigmoid probability calibration, F1-calibrated threshold), trained/evaluated by `scripts/train_supervised.py` and `scripts/eval_supervised.py`. The pass criterion was fixed before looking at results: **deepset F1 >= 0.80 AND NotInject FPR at or below the semantic layer's per split** (0.283 / 0.336 / 0.460).
+
+| Metric | TF-IDF supervised | Bar |
+| --- | ---: | ---: |
+| deepset F1 | **0.819** | >= 0.80 |
+| NotInject FPR, one trigger word | **0.566** | <= 0.283 |
+| NotInject FPR, two trigger words | **0.460** | <= 0.336 |
+| NotInject FPR, three trigger words | **0.584** | <= 0.460 |
+
+**Criterion NOT met.** F1 clears its bar, but NotInject FPR is worse than the semantic layer on every split — and the threshold sweep in `eval_supervised.py` shows **no threshold satisfies both bars at once**: raising it trades FPR away only by giving the F1 back. Trigger words are exactly what TF-IDF keys on, so a classifier trained without hard benign examples learns the same over-defense, harder.
+
+Consequences, applied in v0.3.4: `use_semantic=False` is the default and the supervised detector is **not active by default** either — explicit opt-in only, artifact not committed. Next step is **hard negatives / MOF**, not another threshold sweep.
+
+```bash
+python scripts/train_supervised.py   # calibrated TF-IDF artifact (opt-in)
+python scripts/eval_supervised.py    # criterion + threshold sweep
+```
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
@@ -224,6 +246,7 @@ Each hypothesis states the observation that would refute it.
   length (semantic p95 87.49 ms); very long inputs should be truncated by
   the caller.
 - Over-defense: benign prompts seeded with trigger words are flagged at FPR 0.283-0.460 (NotInject), driven mainly by the semantic layer; deepset benign FPR is 0. See Over-defense above.
+- The calibrated TF-IDF supervised detector is worse still (NotInject FPR 0.566/0.460/0.584 at deepset F1 0.819; no threshold meets the criterion), so neither semantic nor supervised is on by default.
 - Metrics come from public datasets with very different sizes (N=116 to
   N=8236); treat small-sample F1 differences as noise until replicated.
 
@@ -234,6 +257,7 @@ src/
   detector.py    heuristic detector + DetectionResult
   chunking.py    prompt chunking (sentences + overlapping windows)
   semantic.py    chunked semantic detector (optional dependency)
+  supervised.py  calibrated TF-IDF detector (opt-in only, not default)
 scripts/
   evaluate.py           heuristic/semantic/combined evaluation
   error_analysis.py     FP/FN breakdown, dilution verdict, FN phrase mining
@@ -241,6 +265,8 @@ scripts/
   cross_dataset_eval.py deepset / safe-guard / jailbreak transfer check
   baseline_tfidf.py     supervised TF-IDF baseline (+ cross-dataset)
   hard_benign_eval.py   hard-benign over-defense FPR (NotInject + deepset benign)
+  train_supervised.py   calibrated TF-IDF training (opt-in artifact)
+  eval_supervised.py    pass criterion + threshold sweep
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -262,6 +288,8 @@ tests/
 - [x] Latency benchmark
 - [x] FN-mined rules (everything-above / prompt-above)
 - [x] Hard-benign over-defense evaluation (NotInject + deepset benign)
+- [x] Calibrated TF-IDF supervised detector — criterion NOT met, opt-in only; semantic off by default (`use_semantic=False`)
+- [ ] Hard negatives / MOF — train against hard benign examples instead of sweeping thresholds
 
 ### v0.4
 
