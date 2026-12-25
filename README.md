@@ -319,6 +319,18 @@ Defaults unchanged: heuristic-only.
 
 Defaults unchanged: heuristic-only.
 
+### v0.5.0: taint flow, RAG guard opt-in, defensa en profundidad, sin IA
+
+**Defensa en profundidad**, tres capas, **sin IA** (no semantic layer loaded): (1) multi-view heuristic detector screens text (v0.4.3/v0.4.4); (2) **taint flow** (`src/taint.py`) tracks provenance -- every span carries its taint, derived content inherits the worst parent taint, and the flow trace records parents; (3) **RAG guard opt-in** (`src/rag_guard.py`) enforces both at retrieval and at the sink.
+
+**TaintWarden 0.7, real**: threshold 0.7, not monitor-only. Retrieved chunks scoring >= 0.7 across any view are quarantined before they reach the prompt, and a privileged sink influenced by retrieved/tool content is refused with `monitor_only=False`. Opt-in means exactly that: construct `TaintWarden()` to enable it; nothing is wired into the default detector.
+
+**Full-history AUC 0.500** (`scripts/full_history_auc.py`): scoring the pooled full conversation history is chance, so v0.5.0 does not pool history -- provenance carries the signal that pooled scoring does not.
+
+| v0.5.0 | Taint flow + RAG guard? | TaintWarden opt-in 0.7 real, cuarentena y sink; full-history AUC 0.500; defensa en profundidad |
+
+Defaults unchanged: heuristic-only; RAG guard opt-in.
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
