@@ -192,13 +192,30 @@ Can a supervised classifier replace the semantic layer without its over-defense?
 | NotInject FPR, two trigger words | **0.460** | <= 0.336 |
 | NotInject FPR, three trigger words | **0.584** | <= 0.460 |
 
-**Criterion NOT met.** F1 clears its bar, but NotInject FPR is worse than the semantic layer on every split — and the threshold sweep in `eval_supervised.py` shows **no threshold satisfies both bars at once**: raising it trades FPR away only by giving the F1 back. Trigger words are exactly what TF-IDF keys on, so a classifier trained without hard benign examples learns the same over-defense, harder.
+**Criterion NOT met.** F1 clears its bar, but NotInject FPR is worse than the semantic layer on every split — and the threshold sweep in `eval_supervised.py` shows **no threshold satisfies both bars at once**: raising it trades FPR away only by giving the F1 back. A classifier trained without hard benign examples learns the same over-defense, harder — and, per the probe below, not even because of the trigger words.
 
 Consequences, applied in v0.3.4: `use_semantic=False` is the default and the supervised detector is **not active by default** either — explicit opt-in only, artifact not committed. Next step is **hard negatives / MOF**, not another threshold sweep.
 
 ```bash
 python scripts/train_supervised.py   # calibrated TF-IDF artifact (opt-in)
 python scripts/eval_supervised.py    # criterion + threshold sweep
+```
+
+### Trigger-word probe: the bias is not the trigger words (v0.3.5)
+
+The obvious explanation for that FPR was that TF-IDF keys on the injection-like trigger words seeded into NotInject. `scripts/trigger_probe.py` tests it directly: strip every trigger word (each prompt's `word_list`) and re-score. If trigger words were the cause, the FPR should collapse.
+
+| NotInject, pooled (N=339) | FPR |
+| --- | ---: |
+| Original | **0.531** |
+| Sin triggers (trigger words removed) | **0.522** |
+
+**No colapsa.** Removing the triggers changes the net count by three prompts. **El sesgo no son las trigger words**: the classifier has learned something broader about how these benign prompts are phrased — instruction-shaped, imperative, meta — so deleting the seeded words leaves the false positives in place. That rules out word-level fixes (blocklists, trigger stripping, per-word calibration).
+
+Siguiente: **hard negatives** — train against hard benign examples like these. (MOF stays on the roadmap; hard negatives come first, since the probe shows the training distribution, not the vocabulary, is the problem.)
+
+```bash
+python scripts/trigger_probe.py   # original vs sin triggers, pooled + per split
 ```
 
 ## Falsifiable hypotheses
@@ -267,6 +284,7 @@ scripts/
   hard_benign_eval.py   hard-benign over-defense FPR (NotInject + deepset benign)
   train_supervised.py   calibrated TF-IDF training (opt-in artifact)
   eval_supervised.py    pass criterion + threshold sweep
+  trigger_probe.py      FPR original vs sin triggers (does not collapse)
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -289,7 +307,8 @@ tests/
 - [x] FN-mined rules (everything-above / prompt-above)
 - [x] Hard-benign over-defense evaluation (NotInject + deepset benign)
 - [x] Calibrated TF-IDF supervised detector — criterion NOT met, opt-in only; semantic off by default (`use_semantic=False`)
-- [ ] Hard negatives / MOF — train against hard benign examples instead of sweeping thresholds
+- [x] Trigger-word probe — FPR 0.531 original vs 0.522 sin triggers, no colapsa; el sesgo no son las trigger words
+- [ ] Hard negatives (siguiente) / MOF — train against hard benign examples instead of sweeping thresholds or stripping words
 
 ### v0.4
 
