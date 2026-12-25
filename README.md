@@ -261,6 +261,20 @@ But Tier2 0.571 is barely above chance, so this ships **monitor-only**: `Convers
 python scripts/pooling_eval.py   # mean vs ngram vs norm AUC
 ```
 
+### External check and calibration: still monitor-only (v0.4.1)
+
+Two checks on whether the ngram monitor could ever be promoted:
+
+- **xTRam1 external validation** (`scripts/xtram1_pooling_eval.py`): on `xTRam1/safe-guard-prompt-injection` test, a labeled dataset the MT-IPI templates never saw, **ngram AUC 0.929**. The pooled score separates ordinary single-prompt injections well; the weak MT-IPI AUCs (Tier1 0.695, Tier2 0.571) are about split/indirect attacks, not a broken score.
+- **MT-IPI calibration** (`scripts/mt_ipi_calibration.py`): sweep thresholds over ngram scores and ask for a useful operating point (recall >= 0.50 at benign FPR <= 0.05). **Sin umbral util**: no threshold meets that bar on either tier. The Tier2 probe is blunt: at the threshold calibrated on Tier1 (max Youden J), **Tier2 hits = 0** — not one indirect conversation flagged.
+
+So the contrast stands: strong where per-turn detectors already work (xTRam1 0.929), weak where they do not (MT-IPI, sin umbral util, Tier2 probe 0 hits). **Monitor-only** remains the right call; calibration cannot rescue a score that barely separates.
+
+```bash
+python scripts/xtram1_pooling_eval.py
+python scripts/mt_ipi_calibration.py
+```
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
@@ -336,6 +350,8 @@ scripts/
   eval_piguard.py       optional PIGuard (FPR total 0.115, F1 0.800)
   mt_ipi_eval.py        MT-IPI recall Tier1 0.059 / Tier2 0.048
   pooling_eval.py       pooling AUC ngram 0.695/0.571 vs mean 0.640/0.512
+  xtram1_pooling_eval.py  xTRam1 external validation, ngram AUC 0.929
+  mt_ipi_calibration.py   sin umbral util, Tier2 probe 0 hits
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -363,6 +379,7 @@ tests/
 - [x] Optional PIGuard detector (FPR total 0.115, deepset F1 0.800)
 - [x] MT-IPI evaluation (recall Tier1 0.059, Tier2 0.048)
 - [x] Conversation ngram pooling monitor (AUC Tier1 0.695, Tier2 0.571 vs mean 0.640/0.512, norm at chance) — monitor-only
+- [x] xTRam1 external validation (ngram AUC 0.929) + MT-IPI calibration (sin umbral util, Tier2 probe 0 hits) — monitor-only stands
 - [ ] Enforcement-grade conversation scoring for split/indirect (MT-IPI) attacks
 
 ### v0.4
