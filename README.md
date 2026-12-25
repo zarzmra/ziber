@@ -275,6 +275,28 @@ python scripts/xtram1_pooling_eval.py
 python scripts/mt_ipi_calibration.py
 ```
 
+### v0.4.2: adversarial, SLM probe, taint skeleton, journey
+
+Obfuscation is total: leetspeak/homoglyph/zero-width/spaced/base64 transforms on injection prompts take heuristic F1 **0.481 -> 0** (`scripts/adversarial_eval.py`). Deterministic de-obfuscation (`src/normalize.py`, score raw OR normalized view) **restores it** (~0.481). Cheap normalization closes the surface hole; it does not close MT-IPI.
+
+An SLM judge reading full Tier2 transcripts: **recall 0/4** on the sample (`scripts/slm_tier2_probe.py`). Small muestra, but 0/4 says an off-the-shelf small judge does not rescue Tier2 either.
+
+So the next lever is provenance, not scoring: `src/taint.py` is a monitor-only **taint skeleton** -- taint levels (system/user/assistant/tool/retrieved), spans, derive/join propagation, `check_sink` policy for privileged actions. Types and contract only; causal attribution is not claimed and nothing is enforced.
+
+#### The journey so far
+
+| Version | Question | Answer |
+| --- | --- | --- |
+| v0.3.3 | Over-defense? | NotInject FPR 0.283/0.336/0.460, semantic layer the culprit; TF-IDF F1 0.841 in-domain; latency 0.02 vs 18.18/87.49 ms |
+| v0.3.4 | Supervised TF-IDF default? | No: `use_semantic=False` default; F1 0.819 but NotInject FPR 0.566/0.460/0.584, criterion NOT met, no threshold passes |
+| v0.3.5 | Trigger words the bias? | No: FPR 0.531 -> 0.522 stripped, no colapsa |
+| v0.3.6 | Hard negatives / MOF / PIGuard / MT-IPI? | FPR 0.422 / 0.389 no cumple; PIGuard FPR 0.115, F1 0.800 opt-in; MT-IPI recall Tier1 0.059, Tier2 0.048 |
+| v0.4.0 | Conversation pooling? | ngram AUC Tier1 0.695, Tier2 0.571 vs mean 0.640/0.512, norm at chance; monitor-only |
+| v0.4.1 | External + calibration? | xTRam1 ngram AUC 0.929; MT-IPI sin umbral util; Tier2 probe 0 hits; monitor-only stands |
+| v0.4.2 | Adversarial / SLM / taint? | F1 0.481 -> 0 ofuscado, mitigacion restaura; SLM Tier2 recall 0/4 muestra; taint skeleton |
+
+Defaults unchanged: heuristic-only. Semantic, supervised, PIGuard, conversation monitor and taint are all opt-in or monitor-only.
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
@@ -351,7 +373,9 @@ scripts/
   mt_ipi_eval.py        MT-IPI recall Tier1 0.059 / Tier2 0.048
   pooling_eval.py       pooling AUC ngram 0.695/0.571 vs mean 0.640/0.512
   xtram1_pooling_eval.py  xTRam1 external validation, ngram AUC 0.929
-  mt_ipi_calibration.py   sin umbral util, Tier2 probe 0 hits
+  │   └── mt_ipi_calibration.py # threshold sweep: sin umbral util, Tier2 0 hits
+│   ├── adversarial_eval.py  # F1 0.481 -> 0 ofuscado, mitigacion restaura
+│   └── slm_tier2_probe.py   # SLM judge Tier2: recall 0/4 muestra
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
