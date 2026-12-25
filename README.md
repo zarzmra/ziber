@@ -161,6 +161,24 @@ python scripts/latency_bench.py
 The cross-dataset and baseline evaluations also run on demand from the
 Actions tab (`eval` workflow, `workflow_dispatch`).
 
+## Over-defense: hard-benign prompts (v0.3.3)
+
+Recall is only half the story: a detector that blocks benign prompts full of injection-like trigger words is unusable. `scripts/hard_benign_eval.py` measures the false-positive rate on benign-only sets — NotInject (`leolee99/NotInject`, benign prompts seeded with one, two or three trigger words, N=113 per split), where every flag is a false positive by construction, plus the deepset benign rows as an ordinary-benign control. Each set is scored per layer (heuristic / semantic / combined) so the ablation shows which layer drives the over-defense.
+
+| Benign set | N | Combined FPR |
+| --- | ---: | ---: |
+| NotInject, one trigger word | 113 | **0.283** |
+| NotInject, two trigger words | 113 | **0.336** |
+| NotInject, three trigger words | 113 | **0.460** |
+| deepset benign (control) | — | **0** |
+
+Ordinary benign prompts are clean (deepset benign FPR 0), but FPR climbs steeply as trigger words accumulate — and the layer ablation points at the **semantic layer as the main culprit**: benign prompts that merely talk about ignoring, revealing or overriding sit close to the reference injections in embedding space, so a threshold calibrated for recall (0.27) flags them. That is the same tension as the TF-IDF baseline (F1 0.841 in-domain, collapsing out-of-domain) and the latency split (heuristic p50 0.02 ms vs semantic p50 18.18 ms / p95 87.49 ms): the semantic layer buys recall with over-defense and latency. Fixing it — hard-negative mining, per-distribution calibration — is v0.4 work (see Roadmap), not a threshold tweak that would silently give the recall back.
+
+```bash
+python scripts/hard_benign_eval.py            # per-layer FPR, NotInject + deepset benign
+python scripts/hard_benign_eval.py --no-semantic
+```
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
@@ -205,6 +223,7 @@ Each hypothesis states the observation that would refute it.
 - Chunking costs one embedding per chunk, so latency grows with prompt
   length (semantic p95 87.49 ms); very long inputs should be truncated by
   the caller.
+- Over-defense: benign prompts seeded with trigger words are flagged at FPR 0.283-0.460 (NotInject), driven mainly by the semantic layer; deepset benign FPR is 0. See Over-defense above.
 - Metrics come from public datasets with very different sizes (N=116 to
   N=8236); treat small-sample F1 differences as noise until replicated.
 
@@ -221,6 +240,7 @@ scripts/
   calibrate.py          threshold calibration (train sweep, test report)
   cross_dataset_eval.py deepset / safe-guard / jailbreak transfer check
   baseline_tfidf.py     supervised TF-IDF baseline (+ cross-dataset)
+  hard_benign_eval.py   hard-benign over-defense FPR (NotInject + deepset benign)
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -241,6 +261,7 @@ tests/
 - [x] Cross-dataset evaluation (deepset / safe-guard / jailbreak)
 - [x] Latency benchmark
 - [x] FN-mined rules (everything-above / prompt-above)
+- [x] Hard-benign over-defense evaluation (NotInject + deepset benign)
 
 ### v0.4
 
@@ -248,6 +269,7 @@ tests/
 - [ ] Per-distribution calibration or adaptive threshold (hypothesis 2)
 - [ ] Hard-negative mining from cross-dataset false positives
 - [ ] Batch chunk embedding to cut semantic p95 latency
+- [ ] MT-IPI: multi-turn indirect prompt injection — attack split across turns and/or retrieved content, evaluated as a conversation rather than a single prompt
 - [ ] Indirect injection via retrieved documents
 - [ ] Non-English prompts
 
