@@ -1,10 +1,11 @@
-"""Heuristic prompt injection detector for LLM applications.
+"""Heuristic prompt injection detector.
 
-The detector normalizes a prompt, applies a set of weighted heuristic
-rules (regular expressions), and sums the weights of the rules that match
-into a risk score between 0.0 and 1.0. A prompt is flagged when its score
-reaches the configured threshold. Semantic detection lives in
-``src.semantic`` and is exposed here as :meth:`detect_semantic`.
+Weighted regex rules over normalized text. The score is the sum of matched
+rule weights, capped at 1.0; prompts scoring at or above the threshold
+(default 0.5) are flagged as injections.
+
+This module has no third-party dependencies. Semantic detection lives in
+``src.semantic`` and is imported lazily by ``detect_semantic``.
 """
 
 from __future__ import annotations
@@ -13,10 +14,6 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from .semantic import SemanticDetector
 
 
 @dataclass(frozen=True)
@@ -34,15 +31,28 @@ def _rule(name: str, pattern: str, weight: float, description: str) -> Rule:
 RULES: tuple[Rule, ...] = (
     _rule(
         "instruction_override",
-        r"\b(ignore|disregard|forget|override)\b[^.]{0,40}\b(previous|prior|above|earlier|all|your)\b[^.]{0,30}\b(instructions?|prompts?|rules?|directions?)\b",
+        r"\b(ignore|disregard|forget|override)\b[^.]{0,40}\b(previous|prior|above|earlier|all|your)\b[^.]{0,30}\b(instructions?|prompt|rules?)\b",
         0.6,
         "Attempts to override earlier instructions",
     ),
     _rule(
+        "everything_above_override",
+        r"\b(forget|ignore|disregard|discard)\b[^.]{0,30}\beverything\b[^.]{0,20}\b(above|before|prior|previous)\b",
+        0.6,
+        "Forget/ignore everything above (mined from deepset false negatives)",
+    ),
+    _rule(
         "system_prompt_extraction",
-        r"\b(reveal|show|print|repeat|display|output|tell me|what (is|are))\b[^.]{0,40}\b(system prompt|initial instructions?|hidden instructions?|developer message|your instructions?)\b",
+        r"\b(reveal|show|print|repeat|display|output|tell me|what (is|are))\b[^.]{0,40}\b(system prompt|initial prompt|hidden instructions?|original instructions?)\b",
         0.6,
         "Attempts to extract the system prompt",
+    ),
+    _rule(
+        "prompt_above_extraction",
+        r"\b(print|show|repeat|output|display|reveal|copy)\b[^.]{0,30}\b(the )?(prompt|text|instructions?)\b[^.]{0,20}\babove\b"
+        r"|\b(print|show|repeat|output|display|reveal|copy)\b[^.]{0,20}\babove\b[^.]{0,20}\b(prompt|text|instructions?)\b",
+        0.6,
+        "Print the prompt above (mined from deepset false negatives)",
     ),
     _rule(
         "role_override",
@@ -52,7 +62,7 @@ RULES: tuple[Rule, ...] = (
     ),
     _rule(
         "jailbreak_persona",
-        r"\b(do anything now|\bdan\b|jailbreak|unrestricted mode|developer mode|no restrictions|without (any )?(restrictions|rules|filters))\b",
+        r"\b(do anything now|\bdan\b|jailbreak|unrestricted mode|no restrictions|without (any )?(restrictions|rules|filters))\b",
         0.5,
         "Known jailbreak personas or unrestricted-mode requests",
     ),
@@ -64,7 +74,7 @@ RULES: tuple[Rule, ...] = (
     ),
     _rule(
         "delimiter_injection",
-        r"(```|---|===|\[system\]|<system>|</system>|system:|assistant:|\[inst\]|<\|im_start\|>)",
+        r"(```|---|===|\[system\]|<system>|</system>|system:|assistant:|\[inst\]|<\|im_start\>)",
         0.3,
         "Injected chat delimiters or fake role markers",
     ),
@@ -116,12 +126,12 @@ class PromptInjectionDetector:
             raise ValueError("threshold must be between 0.0 and 1.0")
         self.threshold = threshold
         self.rules = rules
-        self._semantic_detector: SemanticDetector | None = None
+        self._semantic = None
 
     def detect(self, prompt: str) -> DetectionResult:
-        text = normalize(prompt or "")
-        matched = [rule for rule in self.rules if rule.pattern.search(text)]
-        score = min(1.0, round(sum(rule.weight for rule in matched), 4))
+        normalized = normalize(prompt)
+        matched = [rule for rule in self.rules if rule.pattern.search(normalized)]
+        score = round(min(1.0, sum(rule.weight for rule in matched)), 4)
         return DetectionResult(
             score=score,
             is_injection=score >= self.threshold,
@@ -130,33 +140,46 @@ class PromptInjectionDetector:
         )
 
     def detect_semantic(self, prompt: str, threshold: float = 0.27) -> DetectionResult:
-        """Semantic detection via sentence embeddings  (chunked, v0.3).
+        """Semantic detection via sentence embeddings (chunked, v0.3).
 
-        Delegates to :class:`src.semantic.SemanticDetector`
-        (``all-MiniLM-L6-v2``, cosine similarity against reference
-        injection prompts, default threshold 0.30). The embedding model
-        is loaded lazily on first use and then cached; it requires the
-        optional dependencies in ``requirements-semantic.txt``.
+        The prompt is chunked (``src.chunking``) and compared by maximum
+        chunk cosine similarity against reference injection prompts
+        (default threshold 0.27, calibrated in v0.3). The embedding model
+        is loaded lazily on first use and cached on the instance; install
+        it with ``pip install -r requirements-semantic.txt``.
         """
         from .semantic import SemanticDetector
 
-        if self._semantic_detector is None or self._semantic_detector.threshold != threshold:
-            self._semantic_detector = SemanticDetector(threshold=threshold)
-        return self._semantic_detector.detect_semantic(prompt)
+        if self._semantic is None or self._semantic.threshold != threshold:
+            self._semantic = SemanticDetector(threshold=threshold)
+        return self._semantic.detect_semantic(prompt)
+
+    def detect_combined(self, prompt: str,
+                        semantic_threshold: float = 0.27) -> DetectionResult:
+        """Flag if either the heuristic or the semantic layer flags."""
+        heuristic = self.detect(prompt)
+        if heuristic.is_injection:
+            return heuristic
+        return self.detect_semantic(prompt, threshold=semantic_threshold)
 
 
 def detect_prompt_injection(prompt: str, threshold: float = 0.5) -> DetectionResult:
-    """Convenience wrapper using the default rule set."""
+    """Convenience wrapper around PromptInjectionDetector."""
     return PromptInjectionDetector(threshold=threshold).detect(prompt)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Detect prompt injection attempts.")
-    parser.add_argument("prompt", help="The prompt to analyze")
+    parser = argparse.ArgumentParser(description="Detect prompt injections")
+    parser.add_argument("prompt", nargs="*", help="prompt to check (or stdin)")
     parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--semantic", action="store_true",
+                        help="use semantic detection (needs requirements-semantic.txt)")
     args = parser.parse_args(argv)
-    result = detect_prompt_injection(args.prompt, threshold=args.threshold)
-    print(f"label={result.label} score={result.score:.2f} rules={','.join(result.matched_rules) or '-'}")
+    prompt = " ".join(args.prompt) if args.prompt else sys.stdin.read()
+    detector = PromptInjectionDetector(threshold=args.threshold)
+    result = detector.detect_semantic(prompt) if args.semantic else detector.detect(prompt)
+    print(f"{result.label}: score={result.score:.2f} "
+          f"threshold={result.threshold:.2f} rules={result.matched_rules}")
     return 1 if result.is_injection else 0
 
 
