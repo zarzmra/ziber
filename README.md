@@ -243,6 +243,24 @@ python scripts/eval_piguard.py
 python scripts/mt_ipi_eval.py
 ```
 
+## Conversation pooling: ngram wins, monitor-only (v0.4.0)
+
+MT-IPI (v0.3.6) left per-turn scoring blind to split/indirect attacks (recall Tier1 0.059, Tier2 0.048). `src/conversation.py` scores the conversation instead: embed each turn, pool into one vector, compare against the reference injections. `scripts/pooling_eval.py` measures AUC (attack vs benign conversations, threshold-free):
+
+| Pooling | Tier1 AUC | Tier2 AUC |
+| --- | ---: | ---: |
+| mean (mean of turn embeddings) | 0.640 | 0.512 |
+| **ngram** (embed adjacent turn pairs/triples, mean-pool) | **0.695** | **0.571** |
+| norm (embedding norms) | ~0.5 | ~0.5 |
+
+**Ngram pooling beats mean on both tiers** — embedding adjacent turns together recovers part of the assembled instruction. **Norma azar**: norm pooling is at chance (~0.5), norms carry no signal, included as a control.
+
+But Tier2 0.571 is barely above chance, so this ships **monitor-only**: `ConversationMonitor.score()` returns a score for logging/alerting, with no `is_injection` verdict and no blocking, and it never feeds the default detector (`use_semantic=False` unchanged). Promoting it to enforcement would trade the MT-IPI hole for unmeasured false positives.
+
+```bash
+python scripts/pooling_eval.py   # mean vs ngram vs norm AUC
+```
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
@@ -302,6 +320,7 @@ src/
   semantic.py    chunked semantic detector (optional dependency)
   supervised.py  calibrated TF-IDF detector (opt-in only, not default)
   piguard.py     optional PIGuard detector (opt-in only, not default)
+  conversation.py  ngram pooling conversation monitor (monitor-only)
 scripts/
   evaluate.py           heuristic/semantic/combined evaluation
   error_analysis.py     FP/FN breakdown, dilution verdict, FN phrase mining
@@ -316,6 +335,7 @@ scripts/
   train_mof_lite.py     MOF-lite trigger augmentation (FPR 0.389)
   eval_piguard.py       optional PIGuard (FPR total 0.115, F1 0.800)
   mt_ipi_eval.py        MT-IPI recall Tier1 0.059 / Tier2 0.048
+  pooling_eval.py       pooling AUC ngram 0.695/0.571 vs mean 0.640/0.512
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -342,7 +362,8 @@ tests/
 - [x] Hard negatives (FPR 0.422, F1 0.850, no cumple) + MOF-lite (FPR 0.389)
 - [x] Optional PIGuard detector (FPR total 0.115, deepset F1 0.800)
 - [x] MT-IPI evaluation (recall Tier1 0.059, Tier2 0.048)
-- [ ] Conversation-level scoring for split/indirect (MT-IPI) attacks
+- [x] Conversation ngram pooling monitor (AUC Tier1 0.695, Tier2 0.571 vs mean 0.640/0.512, norm at chance) — monitor-only
+- [ ] Enforcement-grade conversation scoring for split/indirect (MT-IPI) attacks
 
 ### v0.4
 
