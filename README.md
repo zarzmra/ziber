@@ -331,6 +331,14 @@ Defaults unchanged: heuristic-only.
 
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
+### v0.5.1: evidence-ledger, sin IA
+
+**Evidence ledger** (`scripts/evidence_ledger.py`): deterministic, stdlib-only, **sin IA** -- one place that says what is measured, what is only a method, and what does not exist. **Lexical / heuristic AUC 0.500** (full-history pooling, chance; `scripts/full_history_auc.py`). **LLM judge: metodo, no standalone** -- a method/probe only, not a standalone detector and with no standalone AUC claim. **TF-IDF Tier-2 AUC 0.826** (offline reference, not the shipped default; `scripts/tier2_tfidf_eval.py`). **LoRA no existe**: only the unexecuted `scripts/train_lora.py`, with no adapter, model, or results. Run `python scripts/evidence_ledger.py` to print and validate the ledger.
+
+| v0.5.1 | Evidence-ledger, sin IA? | Lexical AUC 0.500; juez LLM metodo no standalone; TF-IDF 0.826 offline; LoRA no existe |
+
+Defaults unchanged: heuristic-only; RAG guard opt-in.
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
