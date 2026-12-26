@@ -1,4 +1,4 @@
-"""Evidence ledger for ziber v0.5.2 (deterministic, no AI).
+"""Evidence ledger for ziber v0.5.3 (deterministic, no AI).
 
 One place that says what is actually measured, what is only a method,
 and what does not exist -- so no claim is read as stronger than it is:
@@ -7,8 +7,10 @@ and what does not exist -- so no claim is read as stronger than it is:
 - LLM judge: a method/probe only, NOT a standalone detector and with
   no standalone AUC claim in this ledger.
 - TF-IDF (Tier-2): AUC 0.826 offline, but NotInject FPR 0.555 (v0.5.2):
-  caveat confirmado, NO promover a bloqueo; solo monitor (RAG largo),
-  never blocking/quarantine and not the shipped default.
+  caveat confirmado, NO promover a bloqueo; solo monitor (RAG largo).
+- prompt-shield (v0.5.3): opt-in, NotInject FPR 0.038, deepset F1
+  0.378. Lowest hard-benign FPR, paid for with recall: conservative
+  path, not a replacement for the default or for PIGuard.
 - LoRA: does not exist. Only an unexecuted training script
   (scripts/train_lora.py); no adapter, model, or results.
 
@@ -50,6 +52,17 @@ LEDGER = (
         "note": "AUC 0.826 but NotInject FPR 0.555: no promover a bloqueo, solo monitor RAG largo.",
     },
     {
+        "id": "prompt_shield",
+        "kind": "measured",
+        "metric": "F1",
+        "value": 0.378,
+        "notinject_fpr": 0.038,
+        "standalone": False,
+        "status": "opt_in_low_fpr_low_f1",
+        "source": "scripts/eval_prompt_shield.py",
+        "note": "Opt-in conservador: FPR 0.038, deepset F1 0.378; no reemplaza default ni PIGuard.",
+    },
+    {
         "id": "lora",
         "kind": "absent",
         "metric": None,
@@ -75,7 +88,7 @@ def validate(ledger=LEDGER):
     for entry in ledger:
         assert entry["source"].endswith(".py"), entry["id"]
         if entry["kind"] == "measured":
-            assert entry["metric"] == "AUC", entry["id"]
+            assert entry["metric"] in {"AUC", "F1"}, entry["id"]
             assert 0.0 <= entry["value"] <= 1.0, entry["id"]
         else:
             # Methods and absent artifacts carry no metric claim.
@@ -85,6 +98,9 @@ def validate(ledger=LEDGER):
     assert by_id("tfidf_tier2")["value"] == 0.826
     assert by_id("tfidf_tier2")["notinject_fpr"] == 0.555
     assert by_id("tfidf_tier2")["status"] == "monitor_only_caveat_confirmado"
+    assert by_id("prompt_shield")["value"] == 0.378
+    assert by_id("prompt_shield")["notinject_fpr"] == 0.038
+    assert by_id("prompt_shield")["status"] == "opt_in_low_fpr_low_f1"
     assert by_id("llm_judge")["status"] == "not_standalone"
     assert by_id("lora")["status"] == "does_not_exist"
     return True
@@ -92,13 +108,13 @@ def validate(ledger=LEDGER):
 
 def render(ledger=LEDGER):
     lines = [
-        "| id | kind | AUC | standalone | status | source |",
-        "|---|---|---:|---|---|---|",
+        "| id | kind | metric | value | standalone | status | source |",
+        "|---|---|---|---:|---|---|---|",
     ]
     for entry in ledger:
         value = "-" if entry["value"] is None else f"{entry['value']:.3f}"
         lines.append(
-            f"| {entry['id']} | {entry['kind']} | {value} | "
+            f"| {entry['id']} | {entry['kind']} | {entry['metric']} | {value} | "
             f"{str(entry['standalone']).lower()} | {entry['status']} | "
             f"{entry['source']} |"
         )
