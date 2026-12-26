@@ -339,6 +339,14 @@ Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
+### v0.5.2: TFIDF Tier2 NotInject, caveat confirmado, sin IA
+
+**TFIDF Tier2 vs NotInject** (`scripts/tier2_notinject_fpr.py`): the missing hard-benign check on the v0.4.3 Tier2 TF-IDF (AUC 0.826). Same pipeline and Youden operating point, scored on NotInject (benign, trigger-word seeded; every flag is a false positive), **sin IA** (no LLM judge, no embeddings). **NotInject FPR 0.555** pooled: at its operating point it flags over half of hard-benign prompts. **Caveat confirmado.** Decision: **no promover a bloqueo** -- TFIDF Tier2 stays **solo monitor** (logging/alerting over long RAG contexts/conversations, RAG largo), never a blocking or quarantine verdict, not wired into the default detector or the RAG guard. The evidence ledger now records it as `monitor_only_caveat_confirmado` with `notinject_fpr: 0.555`.
+
+| v0.5.2 | TFIDF Tier2 hard-benign? | NotInject FPR 0.555, caveat confirmado; no promover bloqueo, solo monitor RAG largo |
+
+Defaults unchanged: heuristic-only; RAG guard opt-in.
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
