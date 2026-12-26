@@ -11,9 +11,8 @@ retrieved chunks scoring >= 0.7 across any view are quarantined
 (never reach the prompt), and a privileged sink influenced by
 retrieved/tool content is refused with monitor_only=False.
 
-Why not score the full conversation history instead? Measured
-full-history AUC is 0.500 -- chance. Provenance (taint flow) carries
-the signal that pooled history scoring does not.
+The v0.5.0 full-history figure once cited here was retired in v0.5.7;
+see evaluation/AUDIT.md.
 """
 
 from dataclasses import dataclass, field

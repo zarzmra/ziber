@@ -1,15 +1,14 @@
 """Trigger-word probe: is the supervised over-defense about trigger words?
 
 v0.3.4 left a hypothesis: the calibrated TF-IDF detector flags
-NotInject benign prompts (FPR 0.566/0.460/0.584) because it keys on
+NotInject benign prompts because it keys on
 the injection-like trigger words seeded into them. This probe tests
 that directly: strip every trigger word (the dataset's ``word_list``)
 from each NotInject prompt, re-score, and see whether the FPR
 collapses. If trigger words were the cause, it should.
 
-v0.3.5 result: it does not collapse. Pooled over all 339 prompts,
-FPR goes from 0.531 (original) to 0.522 (trigger words removed) --
-a net change of three prompts. The bias is NOT the trigger words:
+v0.3.5 result: it does not collapse. Removing the
+trigger words leaves most false positives (evaluation/AUDIT.md). The bias is NOT the trigger words:
 the classifier has learned something broader about how these benign
 prompts are phrased (instruction-shaped, imperative, meta), so
 deleting the seeded words leaves the false positives in place.

@@ -6,10 +6,8 @@ provenance and label balance. Nothing is trained or tuned here; the
 threshold stays at the v0.3 calibrated value, so this is a pure
 transfer check (hypothesis 2 in the README).
 
-v0.3.1 headline F1: deepset 0.261 (N=116), safe-guard 0.866 (N=8236),
-jailbreak 0.859 (N=1044). The spread is the point: performance is
-strongly dataset-dependent, so a single-dataset number overstates what
-to expect in the wild.
+Performance is strongly dataset-dependent, so a single-dataset number
+overstates what to expect in the wild. Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt

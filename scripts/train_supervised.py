@@ -4,7 +4,7 @@ Trains on the deepset train split, calibrates the decision threshold
 on a stratified hold-out (max F1), refits on the full train split and
 saves the artifact. The artifact is NOT committed and nothing loads it
 by default; see src/supervised.py for why (it failed the pass
-criterion: deepset F1 0.819 but NotInject FPR 0.566/0.460/0.584).
+criterion).
 
 Usage:
     pip install -r requirements-eval.txt

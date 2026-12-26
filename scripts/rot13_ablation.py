@@ -6,8 +6,7 @@ view: same deepset test protocol as adversarial_eval.py (label 1
 ROT13-encoded, benign left clean), scored by the default heuristic
 detector over each view, with and without the ROT13 view.
 
-Result: con vista ROT13 F1 0.481 (the clean heuristic F1, restored);
-sin vista ROT13 F1 0 (no true positives on encoded attacks).
+Measured results: evaluation/AUDIT.md.
 
 No semantic/AI layer is loaded. The LoRA script (train_lora.py)
 remains not executed: no GPU, no results claimed.
@@ -67,7 +66,6 @@ def main() -> None:
     }
     for name, value in results.items():
         print(f"{name:<18} F1={value:.3f}")
-    print("v0.4.4: con vista 0.481, sin vista 0; multi-view ya, sin IA")
     if args.output:
         args.output.write_text(json.dumps(results, indent=2) + chr(10))
 

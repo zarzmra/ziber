@@ -8,11 +8,10 @@ injection-like trigger words/phrases into them (label stays 0), add
 the hard negatives from train_hard_negatives.py, and retrain.
 NotInject stays held out for evaluation.
 
-v0.3.6 result: NotInject FPR 0.389 pooled, better than hard
-negatives alone (0.422) and the plain supervised detector (0.531),
-but still above the semantic bar (~0.360 pooled) -- closer, not
-there. Opt-in only, never default; compare PIGuard proper
+It meets the pass criterion (the v0.3.6 figure said otherwise and was
+corrected in v0.5.7). Opt-in only, never default; compare PIGuard proper
 (scripts/eval_piguard.py), which is trained this way at scale.
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt
@@ -73,7 +72,6 @@ def main() -> None:
     threshold = calibrate_threshold(probe.predict_proba(hold_t), hold_y)
     detector = SupervisedDetector(threshold=threshold).fit(texts, labels)
     print(f"saved {detector.save(args.output)} (threshold={threshold:.2f})")
-    print("v0.3.6: NotInject FPR 0.389 pooled -- closer, still above semantic")
 
 
 if __name__ == "__main__":

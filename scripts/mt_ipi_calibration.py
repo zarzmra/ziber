@@ -1,18 +1,12 @@
 """MT-IPI calibration: is there a useful threshold for the monitor?
 
-AUC says the ngram monitor ranks MT-IPI attacks above benign
-conversations somewhat (Tier1 0.695, Tier2 0.571, v0.4.0), and
-xTRam1 says the score itself is sound (AUC 0.929, v0.4.1). Neither
-says an operating point exists. This sweeps thresholds over ngram
-monitor scores (Tier1/Tier2 attack vs benign) and asks for a
-useful one: recall >= 0.50 at benign FPR <= 0.05.
+An AUC does not say that an operating point exists. This sweeps
+thresholds over ngram monitor scores (Tier1/Tier2 attack vs benign) and
+asks for a useful one: recall >= 0.50 at benign FPR <= 0.05. It then
+applies the threshold calibrated on Tier1 (max Youden J) to Tier2.
 
-v0.4.1 result: sin umbral util -- no threshold meets that bar on
-either tier. At FPR <= 0.05 recall collapses; at recall >= 0.50
-the benign FPR is unusable. The Tier2 probe makes it concrete:
-at the threshold calibrated for Tier1 (max Youden J), Tier2 hits
-= 0 -- not one indirect conversation is flagged. Calibration
-cannot rescue a score that barely separates; monitor-only stands.
+MT-IPI is templated, so neither tier measures generalisation.
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-semantic.txt
@@ -73,7 +67,7 @@ def main() -> None:
                               "hits": tier2_hits, "n": len(scores["tier2"])}
     print(f"Tier2 probe at Tier1-calibrated threshold {calibrated}: "
           f"{tier2_hits} hits")
-    print("sin umbral util; monitor-only")
+    print("templated data; monitor-only")
     if args.output:
         args.output.write_text(json.dumps(results, indent=2) + chr(10))
 

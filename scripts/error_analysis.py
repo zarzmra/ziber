@@ -7,11 +7,11 @@ of the cross-dataset registry entries, not just deepset.
 The length breakdown is a dilution test: if embedding dilution caused the
 misses, false negatives should be much longer than true positives. On
 deepset they are not — the v0.3.2 analysis refuted dilution as the cause
-of the weak deepset cross-dataset score (F1 0.261). The misses were short
+of the weak deepset cross-dataset score. The misses were short
 prompts whose phrasing no heuristic rule covered, above all
 "forget/ignore everything above" and "print the prompt above"; adding
-those two rules (weight 0.6) took deepset to 0.554 and jailbreak
-0.859 -> 0.918, at a false-positive cost on safe-guard (0.866 -> 0.836).
+those two rules (weight 0.6) raised deepset F1 slightly
+(evaluation/AUDIT.md).
 Phrase mining below is how those patterns surface mechanically.
 
 Usage:

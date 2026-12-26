@@ -1,11 +1,8 @@
 """Evaluate optional PIGuard against the same criterion as TF-IDF.
 
-v0.3.6 result: NotInject FPR total 0.115 pooled and deepset
-F1 0.800. That clears the FPR bar the supervised TF-IDF could not
-(0.531 plain, 0.422 hard negatives, 0.389 MOF-lite, ~0.360
-semantic) with F1 at the 0.80 bar. PIGuard is trained with MOF at
-scale; our lite version only approximates it. Still opt-in only:
-third-party model, heavier than the heuristic default.
+PIGuard is trained with MOF at scale; our lite version only approximates
+it. Still opt-in only: third-party model, heavier than the heuristic
+default. Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt transformers torch

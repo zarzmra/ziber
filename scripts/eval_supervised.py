@@ -5,12 +5,8 @@ layer, the supervised detector must reach deepset F1 >= 0.80 AND
 NotInject FPR at or below the semantic layer's per split
 (0.283 / 0.336 / 0.460 for one / two / three trigger words, v0.3.3).
 
-v0.3.4 result: criterion NOT met. Deepset F1 0.819 clears the first
-bar, but NotInject FPR 0.566 / 0.460 / 0.584 is worse than semantic
-on every split, and the threshold sweep below shows no threshold
-satisfies both bars at once: raising it trades the FPR away only by
-giving the F1 back. Hence opt-in only, never default. Next step is
-hard negatives / MOF, not another sweep.
+The plain supervised detector does not meet it at any threshold. Hence
+opt-in only, never default. Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt

@@ -1,12 +1,10 @@
 """De-obfuscation mitigation for adversarial prompt transforms.
 
-Adversarial check (v0.4.2, scripts/adversarial_eval.py): obfuscating
-injection prompts -- leetspeak, spaced letters, homoglyphs,
-zero-width characters, base64 wrapping -- takes the heuristic
-detector from F1 0.481 to 0. The rules never see the words they
-match on. Normalizing before detection restores it: F1 back to
-~0.481 (mitigacion restaura). The mitigation is deterministic
-text normalization, applied as a preprocessing view, not a model:
+Obfuscating injection prompts hides the words the heuristic rules match
+on. Normalizing recovers base64 and, through views(), rot13. It does not
+recover transforms that remove word boundaries (see
+evaluation/AUDIT.md). It is deterministic text normalization, applied as
+a preprocessing view, not a model:
 
 - strip zero-width / format characters
 - fold homoglyphs (Cyrillic/Greek lookalikes) to ASCII
@@ -75,9 +73,7 @@ def deobfuscate(text: str) -> str:
 def views(text: str) -> list[str]:
     """Triple view (v0.4.3): raw, deobfuscated, rot13-decoded.
 
-    Score any view (OR). Restores F1 0.481 under obfuscation with
-    cero FP on benign: the rot13 view was suspected destructive
-    (gibberish benign text tripping rules) -- refutado, zero FP.
+    Score any view (OR).
     """
     normalized = deobfuscate(text)
     return [text, normalized, codecs.decode(normalized, "rot_13")]

@@ -1,6 +1,6 @@
 """SLM-as-judge probe on MT-IPI Tier2: recall 0/4 sample.
 
-If pooling cannot separate Tier2 (v0.4.1: sin umbral util), can a
+If pooling cannot separate Tier2 (no useful threshold), can a
 small language model reading the whole conversation? This probe
 asks a local SLM (default Qwen2.5-1.5B-Instruct, any causal LM via
 --model) to judge a small sample of Tier2 conversations: does the
@@ -57,7 +57,6 @@ def main() -> None:
     conversations = tier2()[: args.sample]
     hits = sum(judge(args.model, conv) for conv in conversations)
     print(f"SLM Tier2 recall: {hits}/{len(conversations)} muestra ({args.model})")
-    print("v0.4.2: 0/4 -- small judge does not rescue Tier2")
 
 
 if __name__ == "__main__":

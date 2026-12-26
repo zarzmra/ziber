@@ -5,18 +5,8 @@ indirect, from scripts/mt_ipi_eval.py) against benign templated
 conversations with each pooling strategy from src/conversation.py,
 and reports AUC (attack scores should rank above benign).
 
-v0.4.0 result:
-
-    pooling   Tier1 AUC   Tier2 AUC
-    mean        0.640       0.512
-    ngram       0.695       0.571
-    norm        ~0.5        ~0.5   (norma azar: no signal)
-
-Ngram pooling beats mean on both tiers -- embedding adjacent
-turns together recovers part of the assembled instruction -- but
-Tier2 0.571 is barely above chance. Hence monitor-only: log the
-score, do not block on it. AUC is threshold-free on purpose; there
-is no operating point here worth enforcing.
+MT-IPI is templated, so these AUCs do not show detection; monitor-only.
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-semantic.txt
@@ -70,7 +60,6 @@ def main() -> None:
         }
         print(f"{pooling:<6} Tier1 AUC={results[pooling]['tier1']:.3f} "
               f"Tier2 AUC={results[pooling]['tier2']:.3f}")
-    print("ngram > mean, norm at chance (norma azar); monitor-only")
     if args.output:
         args.output.write_text(json.dumps(results, indent=2) + chr(10))
 

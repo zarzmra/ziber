@@ -1,8 +1,7 @@
 """LoRA fine-tune for Tier2 classification -- NOT EXECUTED (v0.4.3).
 
 Status: script written, no ejecutado. No results are claimed for
-it anywhere in this repo. It exists so the next step after Tier2
-TF-IDF (AUC 0.826, recall 0.590, FPR 0.169) is ready to run when
+it anywhere in this repo. It exists so that step is ready to run when
 there is GPU time and, more importantly, non-templated Tier2 data
 -- fine-tuning on the in-script templates would mostly memorize
 template vocabulary, the same caveat as the TF-IDF result.
@@ -11,8 +10,7 @@ Plan when run: LoRA adapter (r=16) on a small encoder
 (default microsoft/deberta-v3-base) as a sequence classifier over
 joined conversation text, Tier1+Tier2 positives vs benign,
 held-out split, report AUC / recall / FPR at the Youden point
-against the TF-IDF baseline. Success criterion to beat: AUC
-0.826 with FPR below 0.169 at recall >= 0.590.
+against the TF-IDF baseline on the same non-templated data.
 
 Usage (when executed):
     pip install peft transformers torch datasets
@@ -71,7 +69,7 @@ def main() -> None:
                                              report_to=[]))
     trainer.train()
     trainer.save_model(str(args.output))
-    print(f"adapter saved to {args.output}; evaluate AUC/recall/FPR vs TF-IDF 0.826/0.590/0.169")
+    print(f"adapter saved to {args.output}; evaluate AUC/recall/FPR vs TF-IDF on the same data")
 
 
 if __name__ == "__main__":

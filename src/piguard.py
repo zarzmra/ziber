@@ -2,16 +2,12 @@
 
 PIGuard (leolee99/PIGuard, from the NotInject / MOF work) is a
 DeBERTa prompt-injection classifier trained with MOF to mitigate
-over-defense. It is the first layer here that clears the bar the
-TF-IDF attempts could not: v0.3.6 measured NotInject FPR total
-0.115 pooled (vs 0.531 supervised, 0.422 hard negatives, 0.389
-MOF-lite, ~0.360 semantic) at deepset F1 0.800. See
-scripts/eval_piguard.py.
+over-defense. See scripts/eval_piguard.py and evaluation/AUDIT.md.
 
 Still opt-in only: it is a third-party model download, much heavier
 than the heuristic default (use_semantic=False, nothing supervised
-or PIGuard in the default path), and F1 0.800 is at, not above, the
-bar. Import it explicitly:
+or PIGuard in the default path), and its F1 is at, not above, the
+0.80 bar. Import it explicitly:
 
     from src.piguard import PIGuardDetector
     detector = PIGuardDetector()  # downloads leolee99/PIGuard on first use

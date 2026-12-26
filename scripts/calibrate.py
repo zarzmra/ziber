@@ -5,7 +5,8 @@ the best F1 subject to a false-positive-rate budget on the train split,
 then evaluates that fixed threshold once on the test split. Selecting on
 train and only reporting on test keeps the test number honest.
 
-v0.3 result: threshold 0.27, test FPR 0.018 (chunking F1 0.581).
+The shipped default is 0.27; this script currently selects 0.25.
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-semantic.txt

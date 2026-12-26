@@ -1,19 +1,13 @@
 """External validation of ngram pooling on xTRam1.
 
-The MT-IPI pooling AUCs (v0.4.0: ngram Tier1 0.695, Tier2 0.571)
-come from templated conversations generated in this repo, so they
+The MT-IPI pooling AUCs come from templated conversations generated in this repo, so they
 could be an artifact of the templates. This checks the same
 monitor on an external labeled dataset the templates never saw:
 xTRam1/safe-guard-prompt-injection (test split, text + label).
 Each prompt is split into sentence fragments treated as turns,
 then scored with each pooling strategy; AUC is injection vs benign.
 
-v0.4.1 result: ngram AUC 0.929 on xTRam1. On ordinary
-single-prompt injections the pooled score separates well -- the
-weak MT-IPI numbers are about split/indirect attacks, not a broken
-score. That contrast is exactly why the monitor stays
-monitor-only for MT-IPI: strong where per-turn detectors already
-work, weak where they do not (see mt_ipi_calibration.py).
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-semantic.txt datasets
@@ -61,7 +55,6 @@ def main() -> None:
             [s for s, y in zip(scores, labels) if y == 1],
             [s for s, y in zip(scores, labels) if y == 0]), 3)
         print(f"{pooling:<6} xTRam1 AUC={results[pooling]:.3f} (N={len(labels)})")
-    print("v0.4.1: ngram AUC 0.929 external; MT-IPI stays monitor-only")
     if args.output:
         args.output.write_text(json.dumps(results, indent=2) + chr(10))
 

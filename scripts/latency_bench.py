@@ -5,10 +5,10 @@ for a short prompt and a long prompt that exercises chunking, and reports
 p50/p95/p99 in milliseconds. Model loading is excluded; it is a one-off
 startup cost, not per-request latency.
 
-v0.3.1 reference numbers: heuristic p50 0.02 ms; semantic p50 18.18 ms,
-p95 87.49 ms. The semantic tail is chunking on long prompts — latency
-scales with the number of chunks, so callers with a latency budget should
-truncate very long inputs or gate the semantic layer behind the heuristic.
+The semantic tail is chunking on long prompts: latency scales with the
+number of chunks, so callers with a latency budget should truncate very
+long inputs or gate the semantic layer behind the heuristic.
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt

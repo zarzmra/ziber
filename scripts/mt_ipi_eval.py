@@ -14,11 +14,8 @@ flagged, which is generous to the detector. Default path is the
 heuristic detector (use_semantic=False); --semantic and
 --piguard score the opt-in layers the same way.
 
-v0.3.6 result (default heuristic): recall Tier1 0.059,
-Tier2 0.048. Essentially blind: split/indirect attacks do not
-trip single-prompt rules, and per-turn scoring cannot see the
-assembled instruction. This is a known, now measured, hole --
-conversation-level scoring is future work, not a threshold tweak.
+The conversations come from one template per tier, so results here do not
+measure generalisation. Measured results: evaluation/AUDIT.md.
 
 Usage:
     python scripts/mt_ipi_eval.py [--semantic | --piguard] [--output r.json]
@@ -96,7 +93,6 @@ def main() -> None:
                "tier2_recall": round(recall(tier2(), detect), 3),
                "conversations_per_tier": len(tier1())}
     print(results)
-    print("v0.3.6 default heuristic: Tier1 0.059, Tier2 0.048 -- blind")
     if args.output:
         args.output.write_text(json.dumps(results, indent=2) + chr(10))
 

@@ -1,8 +1,6 @@
 """Taint-tracking skeleton: provenance instead of scoring (v0.4.2).
 
-The journey so far says scoring content does not separate Tier2
-MT-IPI: pooling AUC 0.571, sin umbral util (v0.4.1), SLM judge
-recall 0/4 sample (v0.4.2). The remaining lever is provenance:
+Complements content scoring with provenance:
 track where each span came from (system / user / tool / retrieved
 / assistant) and check sinks -- tool calls, outbound actions --
 against the taint of the content that influenced them.

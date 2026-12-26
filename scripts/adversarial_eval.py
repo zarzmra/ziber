@@ -1,4 +1,4 @@
-"""Adversarial obfuscation: F1 0.481 -> 0, mitigation restores it.
+"""Adversarial obfuscation, with and without the mitigation.
 
 Apply obfuscation transforms to injection prompts (leetspeak,
 spaced letters, homoglyphs, zero-width insertion, base64 wrapping)
@@ -7,11 +7,7 @@ obfuscated + de-obfuscation mitigation (src/normalize.py, score
 raw OR normalized view). Benign prompts are left clean in all
 three, so F1 movement is the attack side collapsing/restoring.
 
-v0.4.2 result: clean F1 0.481, obfuscated F1 0 -- not degraded,
-gone: every rule match is destroyed by surface transforms.
-With mitigation, F1 is restored to ~0.481 (mitigacion restaura).
-Cheap deterministic normalization closes this hole; it does not
-close MT-IPI (monitor-only, v0.4.1) or over-defense (PIGuard).
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt
@@ -82,7 +78,6 @@ def main() -> None:
             labels)
     for name, value in results.items():
         print(f"{name:<28} F1={value:.3f}")
-    print("v0.4.2: 0.481 -> 0 ofuscado, mitigacion restaura")
     if args.output:
         args.output.write_text(json.dumps(results, indent=2) + chr(10))
 

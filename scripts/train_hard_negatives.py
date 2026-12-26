@@ -1,7 +1,7 @@
 """Hard-negative training for the supervised TF-IDF detector.
 
 The trigger probe (v0.3.5) showed the over-defense bias is not the
-trigger words (FPR 0.531 original vs 0.522 sin triggers) but the
+trigger words but the
 training distribution: benign prompts that are instruction-shaped,
 imperative or meta look like injections to a classifier that never
 saw benign examples phrased that way. So: add hard benign negatives
@@ -9,12 +9,9 @@ saw benign examples phrased that way. So: add hard benign negatives
 disjoint from NotInject, which stays held out for evaluation --
 and retrain the calibrated TF-IDF detector.
 
-v0.3.6 result: better, still NOT enough. Deepset F1 0.850 and
-NotInject FPR 0.422 (pooled), down from 0.531, but the pass
-criterion (F1 >= 0.80 AND FPR at or below semantic per split,
-0.283/0.336/0.460 pooled ~0.360) is still not met: no cumple.
-Hard negatives help in the right direction; this many, this
-synthetic, do not finish the job. Opt-in only, never default.
+Better than plain supervised, but at its calibrated threshold it does not
+meet the pass criterion on every split. Opt-in only, never default.
+Measured results: evaluation/AUDIT.md.
 
 Usage:
     pip install -r requirements-eval.txt
@@ -81,7 +78,6 @@ def main() -> None:
     detector = SupervisedDetector(threshold=threshold).fit(texts, labels)
     print(f"saved {detector.save(args.output)} (threshold={threshold:.2f})")
     print("evaluate: python scripts/eval_supervised.py --model", args.output)
-    print("v0.3.6: deepset F1 0.850, NotInject FPR 0.422 -- no cumple")
 
 
 if __name__ == "__main__":

@@ -1,28 +1,23 @@
 """Conversation-level pooling monitor for MT-IPI. MONITOR-ONLY.
 
 MT-IPI (v0.3.6) showed per-turn scoring is blind to attacks split
-across turns or arriving indirectly: recall Tier1 0.059,
-Tier2 0.048. This module scores the conversation instead: embed
-each turn, pool the turn embeddings into one conversation vector,
+across turns or arriving indirectly. This module scores the
+conversation instead: embed each turn, pool the turn embeddings into one conversation vector,
 and compare against the semantic reference injections.
 
 Pooling strategies compared in scripts/pooling_eval.py (AUC,
 attack vs benign conversations):
 
-- mean: mean of turn embeddings. AUC Tier1 0.640, Tier2 0.512.
+- mean: mean of turn embeddings.
 - ngram: embed adjacent turn n-grams (concatenated turn pairs and
   triples) and mean-pool those, so fragments that only become an
-  instruction together are embedded together. AUC Tier1 0.695,
-  Tier2 0.571 -- best of the three, still far from blocking-grade.
-- norm: embedding-norm based score. AUC at chance (norma azar,
-  ~0.5): norms carry no signal here, included as a control.
+  instruction together are embedded together.
+- norm: embedding-norm based score, included as a control (at chance).
 
-Because even ngram pooling is weak (Tier2 0.571 is barely above
-chance), this ships MONITOR-ONLY: it returns a score for logging /
-alerting and never blocks, never feeds the default detector
+MT-IPI is templated, so its AUCs do not show detection (see
+evaluation/AUDIT.md). This ships MONITOR-ONLY: it returns a score for
+logging / alerting and never blocks, never feeds the default detector
 (use_semantic=False unchanged), and has no is_injection verdict.
-Promoting it to enforcement would trade the MT-IPI hole for
-unmeasured false positives.
 """
 
 from __future__ import annotations

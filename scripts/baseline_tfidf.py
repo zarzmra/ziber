@@ -4,9 +4,7 @@ A supervised baseline to keep the unsupervised layers honest: if a plain
 TF-IDF classifier trained on the train split beats the heuristic and
 semantic layers by a wide margin, the gap is in the approach, not the data.
 
-v0.3 result: F1 0.841 on the deepset/prompt-injections test split, against
-0.154 (heuristic), 0.306 (semantic) and 0.581 (chunking @ 0.27). The
-baseline sees labelled training data and the layers do not, so this is a
+Measured results: evaluation/AUDIT.md. The baseline sees labelled training data and the layers do not, so this is a
 reference point, not a like-for-like competitor.
 
 With --cross-dataset the model trained on deepset train is also evaluated,

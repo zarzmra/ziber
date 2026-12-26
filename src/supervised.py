@@ -1,13 +1,9 @@
 """Calibrated TF-IDF supervised detector. NOT enabled by default.
 
 v0.3.4 experiment: can a supervised TF-IDF classifier replace the
-semantic layer without its over-defense? Short answer: no. Trained on
-deepset and probability-calibrated, it reaches deepset F1 0.819 but
-NotInject FPR 0.566 / 0.460 / 0.584 (one / two / three trigger words)
--- worse than the semantic layer it was meant to replace
-(0.283 / 0.336 / 0.460) -- and no threshold satisfies the pass
-criterion (deepset F1 >= 0.80 AND NotInject FPR at or below the
-semantic layer's, per split). See scripts/eval_supervised.py.
+semantic layer without its over-defense? Trained on deepset alone, no:
+no threshold clears both the F1 and the hard-benign FPR bars. See
+scripts/eval_supervised.py and evaluation/AUDIT.md.
 
 So this module is opt-in only: nothing in the default path imports it
 (``use_semantic=False`` and no supervised layer either), and

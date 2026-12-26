@@ -1,10 +1,9 @@
 """Full-history scoring AUC (v0.5.0), heuristic only -- sin IA.
 
 Question: does scoring the whole conversation history, pooled into
-one text, separate injected from benign conversations? Measured
-answer: full-history AUC 0.500 -- chance. That negative result is
-why v0.5.0 invests in provenance (taint flow + TaintWarden RAG
-guard) instead of pooled-history scoring.
+one text, separate injected from benign conversations? The
+v0.5.0 answer was retired in v0.5.7: its input file is not in the repo.
+See evaluation/AUDIT.md.
 
 Input: JSONL rows {"label": 0|1, "turns": [str, ...]}. Each
 conversation is scored once, over its full joined history, by the
