@@ -1,16 +1,9 @@
-"""Tier2 TF-IDF: AUC 0.826, recall 0.590 at FPR 0.169 (v0.4.3).
+"""Tier2 TF-IDF: cross-validated word TF-IDF over the joined conversation.
 
-Pooling could not separate Tier2 (ngram AUC 0.571, sin umbral
-util, v0.4.1) and an SLM judge got recall 0/4 (v0.4.2). A plain
-supervised TF-IDF over the joined conversation text does much
-better: cross-validated AUC 0.826, and at the Youden operating
-point recall 0.590 with benign FPR 0.169.
-
-Caveats, plainly: Tier2/benign here are templated in-script
-conversations (scripts/mt_ipi_eval.py), so TF-IDF may be learning
-template vocabulary, not injection intent. FPR 0.169 is still far
-from enforcement-grade. This is a signal worth chasing with real
-data, not a detector to ship. Monitor-only stance unchanged.
+Measured: AUC 1.000, recall 1.000 at FPR 0.000. That is not evidence of
+detection: MT-IPI Tier2 (scripts/mt_ipi_eval.py) and the benign set are
+in-script templates, so any lexical model separates them. The v0.4.3
+figures (0.826 / 0.590 / 0.169) do not reproduce.
 
 Usage:
     pip install -r requirements-eval.txt
@@ -28,6 +21,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.mt_ipi_eval import tier2  # noqa: E402
 from scripts.pooling_eval import auc, benign  # noqa: E402
+
+
+def tier2_auc(scores, labels) -> float:
+    return auc([s for s, y in zip(scores, labels) if y == 1],
+               [s for s, y in zip(scores, labels) if y == 0])
 
 
 def main() -> None:
@@ -53,10 +51,10 @@ def main() -> None:
         - sum(s >= t and y == 0 for s, y in zip(scores, labels)) / len(negatives)))
     recall = sum(s >= best and y == 1 for s, y in zip(scores, labels)) / len(positives)
     fpr = sum(s >= best and y == 0 for s, y in zip(scores, labels)) / len(negatives)
-    result = {"tier2_tfidf_auc": round(auc(list(scores), labels), 3),
+    result = {"tier2_tfidf_auc": round(float(tier2_auc(scores, labels)), 3),
               "recall_at_youden": round(recall, 3), "fpr_at_youden": round(fpr, 3)}
     print(result)
-    print("v0.4.3: AUC 0.826 recall 0.590 FPR 0.169 -- templated data, monitor-only")
+    print("templated data: not a measure of generalisation; monitor-only")
     if args.output:
         args.output.write_text(json.dumps(result, indent=2) + chr(10))
 
