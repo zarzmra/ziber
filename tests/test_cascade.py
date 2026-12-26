@@ -50,3 +50,35 @@ def test_uncertain_band_escalates():
 def test_invalid_band_rejected():
     with pytest.raises(ValueError):
         cascade.CascadeDetector(FakeStage(0.0), FakeStage(0.0), low=0.9, high=0.1)
+
+
+def test_unidirectional_recorded_no_supera_tfidf():
+    assert cascade.RECORDED_UNIDIRECTIONAL_KILL_RATE == 0.753
+    assert cascade.RECORDED_UNIDIRECTIONAL_RECALL == 0.373
+    assert cascade.UNIDIRECTIONAL_VERDICT == "no_supera_tfidf"
+
+
+def test_unidirectional_kills_clear_without_stage2():
+    stage2 = FakeStage(0.99)
+    det = cascade.UnidirectionalCascadeDetector(FakeStage(0.05), stage2)
+    assert det.predict("x") == 0
+    assert stage2.calls == 0
+    assert det.killed == 1 and det.kill_rate == 1.0
+
+
+def test_unidirectional_escalates_survivors_to_stage2():
+    stage2 = FakeStage(0.9)
+    det = cascade.UnidirectionalCascadeDetector(FakeStage(0.4), stage2)
+    assert det.predict("x") == 1
+    assert stage2.calls == 1
+    assert det.escalated == 1 and det.kill_rate == 0.0
+
+
+def test_unidirectional_stage1_never_blocks_alone():
+    det = cascade.UnidirectionalCascadeDetector(FakeStage(0.99), FakeStage(0.2))
+    assert det.predict("x") == 0
+
+
+def test_unidirectional_rejects_bad_clear_below():
+    with pytest.raises(ValueError):
+        cascade.UnidirectionalCascadeDetector(FakeStage(0.0), FakeStage(0.0), clear_below=0.5)
