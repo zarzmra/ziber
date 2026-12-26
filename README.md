@@ -363,6 +363,16 @@ Defaults unchanged: heuristic-only; RAG guard, PIGuard and prompt-shield opt-in.
 
 | v0.5.3 | Prompt-shield opt-in? | FPR 0.038, deepset F1 0.378; tabla tres caminos, ninguno domina |
 
+### v0.5.4: cascada prompt-shield -> PIGuard, no mejora, sin IA
+
+**Cascada** (`src/cascade.py`, `scripts/eval_cascade.py`): prompt-shield (v0.5.3) decide los casos claros y escala solo su banda incierta a PIGuard, buscando FPR de shield con recall de PIGuard pagando el modelo pesado solo en una fraccion del trafico. **Sin IA** (sin juez LLM, sin embeddings). Resultado: **recall 0.241**, **FPR Tier2 0.133**, **NotInject FPR 0.030**, **escalado 61%**.
+
+**No mejora.** El FPR NotInject baja apenas (0.038 -> 0.030) pero el recall se desploma a 0.241 -- la banda benigna clara del shield se traga la mayoria de los ataques antes de que PIGuard los vea --, el FPR Tier2 0.133 no supera a PIGuard solo, y escalar 61% apenas ahorra computo. No domina ningun camino de la tabla v0.5.3; queda como experimento opt-in, no recomendado sobre ningun camino individual.
+
+Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield y cascada opt-in.
+
+| v0.5.4 | Cascada shield->PIGuard? | Recall 0.241, Tier2 FPR 0.133, NotInject 0.030, escalado 61%; no mejora |
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
