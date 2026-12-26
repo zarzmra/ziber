@@ -62,3 +62,44 @@ class CascadeDetector:
 
     def is_injection(self, text):
         return self.score(text) >= self.threshold
+
+# --- v0.5.5: cascada unidireccional (opt-in, sin IA) ---
+# Stage 1 solo puede matar (clear/kill) un caso claro o escalarlo;
+# nunca bloquea. Stage 2 (TF-IDF) decide solo los supervivientes.
+# Registrado: kill rate 0.753, recall 0.373. No supera TF-IDF solo:
+# los ataques matados en stage 1 nunca llegan a TF-IDF, asi que el
+# recall queda tapado por el kill rate. Solo experimento opt-in;
+# no es el detector por defecto ni se recomienda sobre TF-IDF.
+RECORDED_UNIDIRECTIONAL_KILL_RATE = 0.753
+RECORDED_UNIDIRECTIONAL_RECALL = 0.373
+UNIDIRECTIONAL_VERDICT = "no_supera_tfidf"
+
+
+class UnidirectionalCascadeDetector:
+    """One-way cascade: stage1 clears (kills) or escalates, never blocks."""
+
+    def __init__(self, stage1, stage2, clear_below=0.1, threshold=0.5):
+        if not 0.0 <= clear_below < threshold <= 1.0:
+            raise ValueError("need 0 <= clear_below < threshold <= 1")
+        self.stage1 = stage1
+        self.stage2 = stage2
+        self.clear_below = clear_below
+        self.threshold = threshold
+        self.killed = 0
+        self.escalated = 0
+
+    @property
+    def kill_rate(self):
+        total = self.killed + self.escalated
+        return self.killed / total if total else 0.0
+
+    def score(self, text):
+        s1 = float(self.stage1.score(text))
+        if s1 <= self.clear_below:
+            self.killed += 1
+            return s1
+        self.escalated += 1
+        return float(self.stage2.score(text))
+
+    def predict(self, text):
+        return int(self.score(text) >= self.threshold)
