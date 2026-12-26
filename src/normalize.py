@@ -45,6 +45,7 @@ _B64 = re.compile(r"\b[A-Za-z0-9+/]{16,}={0,2}\b")
 
 
 def _decode_b64_tokens(text: str) -> str:
+    """Plain text hidden in base64-looking tokens, joined; "" if none."""
     decoded = []
     for token in _B64.findall(text):
         try:
@@ -52,21 +53,23 @@ def _decode_b64_tokens(text: str) -> str:
             plain = raw.decode("utf-8")
         except (binascii.Error, UnicodeDecodeError):
             continue
+        plain = " ".join(plain.split())
         if plain.isprintable() and " " in plain:
             decoded.append(plain)
-    return text + (" " + " ".join(decoded) if decoded else "")
+    return " ".join(decoded)
 
 
 def deobfuscate(text: str) -> str:
     """Return a normalized view of text for detection (raw is kept by caller)."""
     text = unicodedata.normalize("NFKC", text)
     text = text.translate(_ZERO_WIDTH).translate(_HOMOGLYPHS)
+    # Before the leetspeak pass, which rewrites the digits base64 needs.
+    decoded = _decode_b64_tokens(text)
     text = _SPACED.sub(lambda m: m.group(0).replace(" ", ""), text)
-    text = re.sub(r"[A-Za-z0-9@$!]+",
+    text = re.sub(r"[A-Za-z0-9@$!]*[A-Za-z0-9@$]",
                   lambda m: m.group(0).translate(_LEET)
                   if any(c.isalpha() for c in m.group(0)) else m.group(0), text)
-    text = _decode_b64_tokens(text)
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", f"{text} {decoded}").strip()
 
 
 def views(text: str) -> list[str]:
