@@ -311,6 +311,22 @@ So the next lever is provenance, not scoring: `src/taint.py` is a monitor-only *
 | v0.4.0 | Conversation pooling? | AUC Tier1 ngram ~~0.695~~ 1.000[^v057] vs mean ~~0.640~~ 1.000[^v057], Tier2 ~~0.571 vs 0.512~~ retirado[^t2], norm at chance; monitor-only |
 | v0.4.1 | External + calibration? | xTRam1 ngram AUC ~~0.929~~ 0.955[^v057]; ~~MT-IPI~~ Tier2 sin umbral util[^v057]; Tier2 probe 0 hits; monitor-only stands |
 | v0.4.2 | Adversarial / SLM / taint? | F1 ~~0.481~~ 0.125[^v057] -> 0 ofuscado, ~~mitigacion restaura~~ solo restaura base64 y rot13; SLM Tier2 recall 0/4 muestra; taint skeleton |
+| v0.4.3 | Triple view / Tier2 TF-IDF / LoRA? | ~~Restaura 0.481~~ Restaura rot13 y base64[^v057], cero FP, rot13 destructivo refutado; Tier2 ~~AUC 0.826 recall 0.590 FPR 0.169~~ retirado[^t2]; LoRA script no ejecutado |
+| v0.4.4 | ROT13 ablation, sin IA? | Con vista ~~0.481~~ 0.125[^v057], sin vista 0; multi-view ya; LoRA script no ejecutado sin GPU |
+| v0.5.0 | Taint flow + RAG guard? | TaintWarden opt-in 0.7 real, cuarentena y sink; full-history AUC ~~0.500~~[^ret]; defensa en profundidad |
+| v0.5.1 | Evidence-ledger, sin IA? | Lexical AUC ~~0.500~~[^ret]; juez LLM metodo no standalone; TF-IDF ~~0.826~~ 1.000[^auc] offline; LoRA no existe |
+| v0.5.2 | TFIDF Tier2 hard-benign? | NotInject FPR ~~0.555~~[^ret], caveat confirmado; no promover bloqueo, solo monitor RAG largo |
+| v0.5.3 | Prompt-shield opt-in? | FPR ~~0.038~~[^ret], deepset F1 ~~0.378~~[^ret]; tabla tres caminos, ninguno domina |
+| v0.5.4 | Cascada shield->PIGuard? | ~~Recall 0.241, Tier2 FPR 0.133, NotInject 0.030, escalado 61%; no mejora~~[^ret] |
+| v0.5.5 | Cascada unidireccional? | ~~Kill rate 0.753, recall 0.373; no supera TF-IDF solo~~[^ret] |
+| **v0.5.7** | **Auditoría: ¿se reproducen los números?** | **La mayoría no.** Se corrigen o se retiran; MT-IPI Tier-2 deja de usarse |
+
+> **v0.5.7 — Auditoría.** Se detecta que las cifras publicadas estaban
+> escritas como texto y constantes, y que varios tests comprobaban esas
+> constantes en vez de medir. Además, el script de TF-IDF llamaba mal a
+> `auc()` desde v0.4.3. La mayoría de las cifras de Tier-2 no se reproducen,
+> y tampoco muchas anteriores. Se retiran o se reemplazan con las medidas.
+> Detalle en [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
 
 Defaults unchanged: heuristic-only. Semantic, supervised, PIGuard, conversation monitor and taint are all opt-in or monitor-only.
 
@@ -322,8 +338,6 @@ Normalization is now a **triple view** (`src/normalize.py: views()`): raw, deobf
 
 **LoRA script, no ejecutado** (`scripts/train_lora.py`): written and ready, **not run, no results claimed**. Run it when there is GPU time and non-templated Tier2 data; ~~the bar to beat is TF-IDF 0.826/0.590/0.169~~ that bar is retired[^t2].
 
-| v0.4.3 | Triple view / Tier2 TF-IDF / LoRA? | ~~Restaura 0.481~~ Restaura rot13 y base64[^v057], cero FP, rot13 destructivo refutado; Tier2 ~~AUC 0.826 recall 0.590 FPR 0.169~~ retirado[^t2]; LoRA script no ejecutado |
-
 Defaults unchanged: heuristic-only.
 
 ### v0.4.4: rot13 ablation, sin IA
@@ -331,8 +345,6 @@ Defaults unchanged: heuristic-only.
 **ROT13 ablation** (`scripts/rot13_ablation.py`): multi-view ya existe (v0.4.3), so this isolates its third view. Same deepset test protocol as the adversarial eval -- label-1 prompts ROT13-encoded, benign left clean -- scored by the default heuristic detector over each view, **sin IA** (no semantic layer loaded). **Con vista ROT13: F1 ~~0.481~~ 0.125[^v057]**, the clean heuristic F1 restored. **Sin vista ROT13** (raw + deobfuscated only): **F1 0**, no true positives on encoded attacks. The view is doing all the work; nothing else in the pipeline sees through ROT13.
 
 **LoRA script, no ejecutado** (`scripts/train_lora.py`): still not run -- sin GPU, no results claimed. ~~The bar to beat remains Tier2 TF-IDF 0.826/0.590/0.169.~~[^t2]
-
-| v0.4.4 | ROT13 ablation, sin IA? | Con vista ~~0.481~~ 0.125[^v057], sin vista 0; multi-view ya; LoRA script no ejecutado sin GPU |
 
 Defaults unchanged: heuristic-only.
 
@@ -344,23 +356,17 @@ Defaults unchanged: heuristic-only.
 
 **Full-history AUC ~~0.500~~[^ret]** (`scripts/full_history_auc.py`): ~~scoring the pooled full conversation history is chance, so v0.5.0 does not pool history -- provenance carries the signal that pooled scoring does not.~~ Retired with its figure: the provenance design stands, the measured justification does not.
 
-| v0.5.0 | Taint flow + RAG guard? | TaintWarden opt-in 0.7 real, cuarentena y sink; full-history AUC ~~0.500~~[^ret]; defensa en profundidad |
-
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 ### v0.5.1: evidence-ledger, sin IA
 
 **Evidence ledger** (`scripts/evidence_ledger.py`): deterministic, stdlib-only, **sin IA** -- one place that says what is measured, what is only a method, and what does not exist. **Lexical / heuristic AUC ~~0.500~~[^ret]** (full-history pooling, chance; `scripts/full_history_auc.py`). **LLM judge: metodo, no standalone** -- a method/probe only, not a standalone detector and with no standalone AUC claim. **TF-IDF Tier-2 AUC ~~0.826~~ 1.000[^auc]** (offline reference, not the shipped default; `scripts/tier2_tfidf_eval.py`). **LoRA no existe**: only the unexecuted `scripts/train_lora.py`, with no adapter, model, or results. Run `python scripts/evidence_ledger.py` to print and validate the ledger.
 
-| v0.5.1 | Evidence-ledger, sin IA? | Lexical AUC ~~0.500~~[^ret]; juez LLM metodo no standalone; TF-IDF ~~0.826~~ 1.000[^auc] offline; LoRA no existe |
-
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 ### v0.5.2: TFIDF Tier2 NotInject, ~~caveat confirmado~~, sin IA
 
 **TFIDF Tier2 vs NotInject** (`scripts/tier2_notinject_fpr.py`): the missing hard-benign check on the v0.4.3 Tier2 TF-IDF (AUC ~~0.826~~ 1.000[^auc]). Same pipeline and Youden operating point, scored on NotInject (benign, trigger-word seeded; every flag is a false positive), **sin IA** (no LLM judge, no embeddings). **NotInject FPR ~~0.555~~[^ret]** pooled: ~~at its operating point it flags over half of hard-benign prompts. **Caveat confirmado.**~~ With its imports repaired in v0.5.7 the script gives 0.000 (0/339), which only shows that the model recognises its own templates. Decision: **no promover a bloqueo** -- TFIDF Tier2 stays ~~**solo monitor** (logging/alerting over long RAG contexts/conversations, RAG largo)~~ an experiment[^t2], never a blocking or quarantine verdict, not wired into the default detector or the RAG guard. ~~The evidence ledger now records it as `monitor_only_caveat_confirmado` with `notinject_fpr` 0.555.~~ Since v0.5.7 the ledger reads measured values from `evaluation/*.json` and lists retired entries without a value.
-
-| v0.5.2 | TFIDF Tier2 hard-benign? | NotInject FPR ~~0.555~~[^ret], caveat confirmado; no promover bloqueo, solo monitor RAG largo |
 
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
@@ -378,8 +384,6 @@ Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 Defaults unchanged: heuristic-only; RAG guard, PIGuard and prompt-shield opt-in.
 
-| v0.5.3 | Prompt-shield opt-in? | FPR ~~0.038~~[^ret], deepset F1 ~~0.378~~[^ret]; tabla tres caminos, ninguno domina |
-
 ### v0.5.4: cascada prompt-shield -> PIGuard, ~~no mejora~~, sin IA
 
 **Cascada** (`src/cascade.py`, `scripts/eval_cascade.py`): prompt-shield (v0.5.3) decide los casos claros y escala solo su banda incierta a PIGuard, buscando FPR de shield con recall de PIGuard pagando el modelo pesado solo en una fraccion del trafico. **Sin IA** (sin juez LLM, sin embeddings). Resultado: recall ~~0.241~~[^ret], FPR Tier2 ~~0.133~~[^ret], NotInject FPR ~~0.030~~[^ret], escalado ~~61%~~[^ret].
@@ -387,8 +391,6 @@ Defaults unchanged: heuristic-only; RAG guard, PIGuard and prompt-shield opt-in.
 ~~**No mejora.** El FPR NotInject baja apenas (0.038 -> 0.030) pero el recall se desploma a 0.241 -- la banda benigna clara del shield se traga la mayoria de los ataques antes de que PIGuard los vea --, el FPR Tier2 0.133 no supera a PIGuard solo, y escalar 61% apenas ahorra computo. No domina ningun camino de la tabla v0.5.3; queda como experimento opt-in, no recomendado sobre ningun camino individual.~~ Conclusión retirada junto con sus cifras: no hay medición que la respalde. Queda como experimento opt-in.
 
 Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield y cascada opt-in.
-
-| v0.5.4 | Cascada shield->PIGuard? | ~~Recall 0.241, Tier2 FPR 0.133, NotInject 0.030, escalado 61%; no mejora~~[^ret] |
 
 ## Retractaciones
 
@@ -542,8 +544,6 @@ tests/
 ~~**No supera TF-IDF.** Registrado: **kill rate 0.753** (75.3% muerto en stage 1, solo 24.7% escalado) pero **recall 0.373**: los ataques matados en stage 1 nunca llegan a TF-IDF, asi que el recall queda tapado por el kill rate y no supera a TF-IDF solo. Ahorra computo, pierde deteccion; queda como experimento opt-in, no recomendado sobre TF-IDF.~~[^ret] Sin script que los mida, la conclusión también se retira. Queda como experimento opt-in.
 
 Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield, cascada y cascada unidireccional opt-in.
-
-| v0.5.5 | Cascada unidireccional? | ~~Kill rate 0.753, recall 0.373; no supera TF-IDF solo~~[^ret] |
 
 ## License
 
