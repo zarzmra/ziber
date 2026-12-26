@@ -9,11 +9,15 @@ Medido el 2026-12-26 en CPU de 2 núcleos con el código del repo: Python 3.13, 
 3. **Scripts que no podían ejecutarse** (v0.5.2 y v0.5.4) o que no existían (v0.5.5).
 4. **Fallo en `deobfuscate`**: el paso de leetspeak corrompía el base64 antes de decodificarlo. Corregido en v0.5.7.
 
-El origen de los valores publicados no se ha podido determinar.
+### Procedencia
+
+**Provenance unknown / non-reconstructible.** Todos los valores "README" de las tablas *Corregidas* y *Retiradas* tienen procedencia desconocida y no se pueden reconstruir: no hay salida guardada, semilla, versión de librerías ni comando que los genere. Corregirlos significó sustituirlos por una medición nueva, no arreglar el cálculo que los produjo. Tampoco se sabe si alguna vez se midieron.
+
+El fallo de la llamada a `auc()` no es la explicación de ninguno de ellos.
 
 ## Corregidas
 
-| Versión | Cifra | README | Medido | Fuente |
+| Versión | Cifra | README (procedencia desconocida) | Medido | Fuente |
 |---|---|---|---|---|
 | v0.3 | heurística F1, deepset | 0.154 | 0.065 (tag v0.3), 0.125 (hoy) | `scripts/evaluate.py` |
 | v0.3 | semántica, prompt completo, umbral 0.30 | 0.306 | 0.182 | medición aparte |
@@ -46,7 +50,7 @@ El origen de los valores publicados no se ha podido determinar.
 
 ## Retiradas
 
-| Versión | Cifra | Motivo |
+| Versión | Cifra (procedencia desconocida) | Motivo |
 |---|---|---|
 | v0.5.0, v0.5.1 | full-history AUC 0.500 | el script pide un JSONL que no está en el repo |
 | v0.5.2 | NotInject FPR 0.555 | importaba `build_conversations` y `load_mt_ipi`, que no existen |
@@ -72,7 +76,7 @@ Los imports de v0.5.2 y v0.5.4 están reparados. El de v0.5.2 da ahora FPR 0.000
 - Cascada estilo RAPIDS: `rapids_cascade.json`. Igual que el verificador solo.
 - nokast solo: `nokast.json`. deepset F1 0.800, recall 0.700, FPR 3/56; NotInject 20/339.
 - PIGuard en los benignos de deepset: 0/56 a umbral 0.5 y 0.7.
-- p50 por prompt en CPU (20 prompts de deepset): PIGuard 0.14 s, nokast 4.64 s.
+- p50 por prompt en CPU (20 prompts de deepset): PIGuard 0.14 s, nokast 4.64 s. nokast queda para uso batch u offline.
 
 ## No comparable
 

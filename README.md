@@ -415,6 +415,9 @@ La cascada iguala al verificador solo. La etapa 1 no aporta: en NotInject deriva
 | PIGuard (umbral 0.5) | 0.800 | 0.667 | 0 (0/56) | 0.115 | 0.14 s |
 | nokast (umbral 0.7) | 0.800 | 0.700 | 0.054 (3/56) | 0.059 | 4.64 s |
 
+> **Solo batch u offline.** Con `use_nokast=True`, cada prompt tarda unos
+> 4.64 s en CPU: es inviable en uso interactivo.
+
 **No es estrictamente mejor, es distinto.** nokast reduce a la mitad los falsos positivos en NotInject, pero marca 3 de 56 benignos normales de deepset, donde PIGuard no marca ninguno, y es unas 30 veces más lento en CPU. El p50 es de 20 prompts de deepset en 2 núcleos.
 
 ```bash
@@ -489,6 +492,10 @@ Each hypothesis states the observation that would refute it.
   Lexical rules catch little: heuristic recall is 0.067 on deepset, 0.192 on
   safe-guard and 0.400 on jailbreak. The v0.3.2 rules ~~cost safe-guard 0.030
   F1~~ do not cost safe-guard F1.[^v057]
+- Leetspeak/homoglyph and spaced-letter obfuscation defeat the heuristic
+  detector: F1 is 0, **with or without** the mitigation in `src/normalize.py`.
+  Only base64 (F1 0.235) and rot13 (F1 0.125) are recovered, and only if the
+  caller scores `views()`; the default detector does not.
 - Chunking costs one embedding per chunk, so latency grows with prompt
   length (semantic p95 87.49 ms); very long inputs should be truncated by
   the caller.
@@ -580,7 +587,7 @@ Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield, cascada y
 
 MIT — see [LICENSE](LICENSE).
 
-[^v057]: Corregido en v0.5.7. El valor tachado no se reproduce con el código del repo; ver [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
+[^v057]: Corregido en v0.5.7. El valor tachado no se reproduce con el código del repo y su procedencia es desconocida; ver [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
 [^ret]: Retirado en v0.5.7; ver [Retractaciones](#retractaciones).
 [^t2]: Benchmark retirado en v0.5.7; ver [MT-IPI Tier-2](#mt-ipi-tier-2-benchmark-retirado).
 [^auc]: Corregido en v0.5.7. El valor anterior (0.826) no se reproduce; además, `scripts/tier2_tfidf_eval.py` llamaba a `auc()` con argumentos equivocados. Ver [`evaluation/AUDIT.md`](evaluation/AUDIT.md).

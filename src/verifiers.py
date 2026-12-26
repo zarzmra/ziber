@@ -1,5 +1,7 @@
 """Stage-2 verifiers for the cascade. Opt-in, weights only.
 
+nokast takes about 4.64 s per prompt on CPU: batch or offline use only.
+
 Neither loader runs code from the model repository. Revisions are pinned.
 """
 
@@ -92,5 +94,8 @@ class NokastVerifier:
 
 
 def load_verifier(use_nokast: bool = False):
-    """Opt-in: no verifier unless asked for. Without one the cascade ESCALATEs."""
+    """Opt-in: no verifier unless asked for. Without one the cascade ESCALATEs.
+
+    use_nokast=True is for batch or offline use: about 4.64 s per prompt on CPU.
+    """
     return NokastVerifier() if use_nokast else None
