@@ -34,6 +34,15 @@ def test_tfidf_monitor_only_caveat_confirmado():
     assert entry["standalone"] is False
 
 
+def test_prompt_shield_opt_in_low_fpr_low_f1():
+    entry = ledger.by_id("prompt_shield")
+    assert entry["metric"] == "F1"
+    assert entry["value"] == 0.378
+    assert entry["notinject_fpr"] == 0.038
+    assert entry["status"] == "opt_in_low_fpr_low_f1"
+    assert entry["standalone"] is False
+
+
 def test_lora_does_not_exist():
     entry = ledger.by_id("lora")
     assert entry["kind"] == "absent"
@@ -47,3 +56,4 @@ def test_render_shows_all_entries():
         assert entry["id"] in rendered
     assert "0.500" in rendered
     assert "0.826" in rendered
+    assert "0.378" in rendered
