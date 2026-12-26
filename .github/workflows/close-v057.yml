@@ -1,0 +1,41 @@
+name: close-v057
+
+# Cierre de v0.5.7: tag, release, avisos en releases anteriores y rama.
+# Solo a mano (Actions > close-v057 > Run workflow). Se puede repetir.
+on:
+  workflow_dispatch:
+    inputs:
+      delete_branch:
+        description: "Borrar rapids-cascade aunque tenga commits fuera de main (contenido ya revisado)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: close-v057
+
+jobs:
+  close:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      TARGET_SHA: ${{ github.sha }}
+      CONFIRM_BRANCH: ${{ inputs.delete_branch }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag, release y avisos
+        run: bash scripts/close_v057.sh
+      - name: Borrar rapids-cascade
+        run: bash scripts/close_v057.sh --delete-branch
+      - name: Verificación final
+        run: |
+          bash scripts/close_v057.sh --check
+          if [ -n "$(git ls-remote --heads origin rapids-cascade)" ]; then
+            echo "ERROR: rapids-cascade sigue existiendo" >&2
+            exit 1
+          fi
+          echo "LISTO: cierre v0.5.7 completo"

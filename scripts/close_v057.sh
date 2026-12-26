@@ -5,7 +5,9 @@
 #   close_v057.sh                  tag, release y avisos
 #   close_v057.sh --check          solo lectura: dice qué falta
 #   close_v057.sh --delete-branch  borra rapids-cascade si todo lo demás está hecho
+#                                  (con CONFIRM_BRANCH=true si tiene commits fuera de main)
 #
+# TARGET_SHA fija el commit que se etiqueta; por defecto, el último de main.
 # Pasos y solución de fallos: docs/MANUAL_STEPS_v057.md
 set -euo pipefail
 
@@ -36,45 +38,53 @@ pending() {
     body=$(gh api "$API/releases/tags/$t" --jq '.body // ""')
     grep -qF -- "$PHRASE" <<<"$body" || { echo "falta: aviso en $t"; n=1; }
   done
+  gh api "$API/git/ref/tags/$TAG" --silent 2>/dev/null || { echo "falta: tag $TAG"; n=1; }
   return $n
 }
 
 publish() {
   local all sha notes t id body
-  sha=$(gh api "$API/commits/main" --jq .sha)
+  sha=${TARGET_SHA:-$(gh api "$API/commits/main" --jq .sha)}
   all=$(releases)
   if has "$all" "$TAG"; then
-    echo "ya existe: release $TAG"
+    echo "SKIP: tag y release $TAG ya existen"
   else
     raw src/__init__.py "$sha" | grep -qF '__version__ = "0.5.7"' \
-      || die "main ya no está en la versión 0.5.7; no se crea el tag"
+      || die "el commit $sha no es la versión 0.5.7; no se crea el tag"
     notes=$(raw docs/RELEASE_NOTES_v057.md "$sha")
     gh api -X POST "$API/releases" -f tag_name="$TAG" -f target_commitish="$sha" \
-      -f name="$TITLE" -f body="$notes" -f make_latest=true --jq '"creado: \(.html_url)"'
+      -f name="$TITLE" -f body="$notes" -f make_latest=true --silent
+    echo "OK: tag y release $TAG en $sha"
   fi
 
   for t in $OLD; do
     id=$(gh api "$API/releases/tags/$t" --jq .id)
     body=$(gh api "$API/releases/$id" --jq '.body // ""')
     if grep -qF -- "$PHRASE" <<<"$body"; then
-      echo "ya tiene el aviso: $t"
+      echo "SKIP: aviso en $t"
       continue
     fi
     printf '%s\n\n%s\n' "$body" "$PHRASE" \
       | gh api -X PATCH "$API/releases/$id" -F body=@- -f make_latest=false --silent
-    echo "aviso añadido: $t"
+    echo "OK: aviso en $t"
   done
 }
 
 delete_branch() {
-  local all sha
+  local all sha ahead
   pending || die "quedan pasos pendientes; la rama no se borra"
   all=$(branches)
-  has "$all" "$BRANCH" || { echo "ya no existe: $BRANCH"; return; }
+  has "$all" "$BRANCH" || { echo "SKIP: rama $BRANCH ya no existe"; return; }
   sha=$(gh api "$API/branches/$BRANCH" --jq .commit.sha)
   [ "$sha" = "$BRANCH_SHA" ] || die "$BRANCH tiene commits nuevos ($sha); revísalos antes de borrarla"
+  ahead=$(gh api "$API/compare/main...$BRANCH" --jq .ahead_by)
+  if [ "$ahead" != 0 ] && [ "${CONFIRM_BRANCH:-}" != true ]; then
+    die "$BRANCH tiene $ahead commits fuera de main; no se borra sin confirmación"
+  fi
   gh api -X DELETE "$API/git/refs/heads/$BRANCH" --silent
-  echo "borrada: $BRANCH"
+  all=$(branches)
+  has "$all" "$BRANCH" && die "$BRANCH sigue existiendo"
+  echo "OK: rama $BRANCH borrada"
 }
 
 main() {
