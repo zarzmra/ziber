@@ -1,4 +1,4 @@
-"""Evidence ledger for ziber v0.5.1 (deterministic, no AI).
+"""Evidence ledger for ziber v0.5.2 (deterministic, no AI).
 
 One place that says what is actually measured, what is only a method,
 and what does not exist -- so no claim is read as stronger than it is:
@@ -6,8 +6,9 @@ and what does not exist -- so no claim is read as stronger than it is:
 - lexical / heuristic layer, full-history pooling: AUC 0.500 (chance).
 - LLM judge: a method/probe only, NOT a standalone detector and with
   no standalone AUC claim in this ledger.
-- TF-IDF (Tier-2, offline): AUC 0.826, an offline reference, not the
-  shipped default.
+- TF-IDF (Tier-2): AUC 0.826 offline, but NotInject FPR 0.555 (v0.5.2):
+  caveat confirmado, NO promover a bloqueo; solo monitor (RAG largo),
+  never blocking/quarantine and not the shipped default.
 - LoRA: does not exist. Only an unexecuted training script
   (scripts/train_lora.py); no adapter, model, or results.
 
@@ -42,10 +43,11 @@ LEDGER = (
         "kind": "measured",
         "metric": "AUC",
         "value": 0.826,
+        "notinject_fpr": 0.555,
         "standalone": False,
-        "status": "offline_reference",
-        "source": "scripts/tier2_tfidf_eval.py",
-        "note": "Offline TF-IDF reference; not the shipped default.",
+        "status": "monitor_only_caveat_confirmado",
+        "source": "scripts/tier2_notinject_fpr.py",
+        "note": "AUC 0.826 but NotInject FPR 0.555: no promover a bloqueo, solo monitor RAG largo.",
     },
     {
         "id": "lora",
@@ -81,6 +83,8 @@ def validate(ledger=LEDGER):
             assert entry["standalone"] is False, entry["id"]
     assert by_id("lexical_full_history")["value"] == 0.500
     assert by_id("tfidf_tier2")["value"] == 0.826
+    assert by_id("tfidf_tier2")["notinject_fpr"] == 0.555
+    assert by_id("tfidf_tier2")["status"] == "monitor_only_caveat_confirmado"
     assert by_id("llm_judge")["status"] == "not_standalone"
     assert by_id("lora")["status"] == "does_not_exist"
     return True
