@@ -315,10 +315,11 @@ So the next lever is provenance, not scoring: `src/taint.py` is a monitor-only *
 | v0.4.4 | ROT13 ablation, sin IA? | Con vista ~~0.481~~ 0.125[^v057], sin vista 0; multi-view ya; LoRA script no ejecutado sin GPU |
 | v0.5.0 | Taint flow + RAG guard? | TaintWarden opt-in 0.7 real, cuarentena y sink; full-history AUC ~~0.500~~[^ret]; defensa en profundidad |
 | v0.5.1 | Evidence-ledger, sin IA? | Lexical AUC ~~0.500~~[^ret]; juez LLM metodo no standalone; TF-IDF ~~0.826~~ 1.000[^auc] offline; LoRA no existe |
-| v0.5.2 | TFIDF Tier2 hard-benign? | NotInject FPR ~~0.555~~[^ret], caveat confirmado; no promover bloqueo, solo monitor RAG largo |
+| v0.5.2 | TFIDF Tier2 hard-benign? | NotInject FPR ~~0.555~~[^ret], ~~caveat confirmado~~; no promover bloqueo |
 | v0.5.3 | Prompt-shield opt-in? | FPR ~~0.038~~[^ret], deepset F1 ~~0.378~~[^ret]; tabla tres caminos, ninguno domina |
 | v0.5.4 | Cascada shield->PIGuard? | ~~Recall 0.241, Tier2 FPR 0.133, NotInject 0.030, escalado 61%; no mejora~~[^ret] |
 | v0.5.5 | Cascada unidireccional? | ~~Kill rate 0.753, recall 0.373; no supera TF-IDF solo~~[^ret] |
+| v0.5.6 | Cascada estilo RAPIDS? | Medida; iguala al verificador solo |
 | **v0.5.7** | **Auditoría: ¿se reproducen los números?** | **La mayoría no.** Se corrigen o se retiran; MT-IPI Tier-2 deja de usarse |
 
 > **v0.5.7 — Auditoría.** Se detecta que las cifras publicadas estaban
@@ -391,6 +392,36 @@ Defaults unchanged: heuristic-only; RAG guard, PIGuard and prompt-shield opt-in.
 ~~**No mejora.** El FPR NotInject baja apenas (0.038 -> 0.030) pero el recall se desploma a 0.241 -- la banda benigna clara del shield se traga la mayoria de los ataques antes de que PIGuard los vea --, el FPR Tier2 0.133 no supera a PIGuard solo, y escalar 61% apenas ahorra computo. No domina ningun camino de la tabla v0.5.3; queda como experimento opt-in, no recomendado sobre ningun camino individual.~~ Conclusión retirada junto con sus cifras: no hay medición que la respalde. Queda como experimento opt-in.
 
 Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield y cascada opt-in.
+
+### v0.5.6: cascada estilo RAPIDS, opt-in
+
+> RAPIDS-style cascade measured; no gain over the verifier alone.
+
+**Cascada** (`src/rapids_cascade.py`): la etapa 1 (TF-IDF, umbral 0.3) solo permite o deriva; la etapa 2 (verificador, umbral 0.7) decide BLOCK. Sin verificador, o si falla, el veredicto es ESCALATE. No hay adaptador LoRA entrenado.
+
+| Conjunto | Métrica | PIGuard solo | Cascada PIGuard | nokast solo | Cascada nokast |
+|---|---|---:|---:|---:|---:|
+| NotInject (339) | FPR | 0.106 | 0.106 | 0.059 | 0.059 |
+| deepset test (60 ataques) | recall | 0.600 | 0.600 | 0.700 | 0.700 |
+
+La cascada iguala al verificador solo. La etapa 1 no aporta: en NotInject deriva el 99.7%.
+
+### v0.5.7: nokast, verificador opt-in
+
+`load_verifier(use_nokast=True)` carga nokast-secureRAG-0.5B desde safetensors, con revisión fija y sin código remoto. Por defecto no se carga ningún verificador: el detector sigue siendo la heurística sobre texto normalizado.
+
+| Verificador | deepset F1 | recall | FPR benignos deepset | FPR NotInject | p50 en CPU |
+|---|---:|---:|---:|---:|---:|
+| PIGuard (umbral 0.5) | 0.800 | 0.667 | 0 (0/56) | 0.115 | 0.14 s |
+| nokast (umbral 0.7) | 0.800 | 0.700 | 0.054 (3/56) | 0.059 | 4.64 s |
+
+**No es estrictamente mejor, es distinto.** nokast reduce a la mitad los falsos positivos en NotInject, pero marca 3 de 56 benignos normales de deepset, donde PIGuard no marca ninguno, y es unas 30 veces más lento en CPU. El p50 es de 20 prompts de deepset en 2 núcleos.
+
+```bash
+pip install -r requirements-eval.txt
+python scripts/eval_nokast.py
+python scripts/eval_rapids_cascade.py
+```
 
 ## Retractaciones
 

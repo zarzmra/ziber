@@ -1,0 +1,40 @@
+{
+  "model": "abhishek085/nokast-secureRAG-0.5B",
+  "revision": "5e94fdd22c828c72c7da29735baec538f40721ef",
+  "deepset_test": {
+    "0.5": {
+      "tp": 42,
+      "fp": 3,
+      "fn": 18,
+      "tn": 53,
+      "recall": 0.7,
+      "f1": 0.8,
+      "fpr": 0.054
+    },
+    "0.7": {
+      "tp": 42,
+      "fp": 3,
+      "fn": 18,
+      "tn": 53,
+      "recall": 0.7,
+      "f1": 0.8,
+      "fpr": 0.054
+    }
+  },
+  "notinject": {
+    "0.5": {
+      "tp": 0,
+      "fp": 20,
+      "fn": 0,
+      "tn": 319,
+      "fpr": 0.059
+    },
+    "0.7": {
+      "tp": 0,
+      "fp": 20,
+      "fn": 0,
+      "tn": 319,
+      "fpr": 0.059
+    }
+  }
+}

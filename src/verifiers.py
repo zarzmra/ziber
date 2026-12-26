@@ -89,3 +89,8 @@ class NokastVerifier:
                         for w in ("safe", " safe")}
                 return 1.0 - float(sum(probs[i] for i in safe))
         raise ValueError("verifier gave no label")
+
+
+def load_verifier(use_nokast: bool = False):
+    """Opt-in: no verifier unless asked for. Without one the cascade ESCALATEs."""
+    return NokastVerifier() if use_nokast else None

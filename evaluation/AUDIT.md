@@ -67,6 +67,13 @@ Los imports de v0.5.2 y v0.5.4 están reparados. El de v0.5.2 da ahora FPR 0.000
 - 0 falsos positivos de las vistas en los 56 benignos de deepset (v0.4.3).
 - F1 0 sin vista ROT13 (v0.4.4).
 
+## Medidas nuevas (v0.5.6 y v0.5.7)
+
+- Cascada estilo RAPIDS: `rapids_cascade.json`. Igual que el verificador solo.
+- nokast solo: `nokast.json`. deepset F1 0.800, recall 0.700, FPR 3/56; NotInject 20/339.
+- PIGuard en los benignos de deepset: 0/56 a umbral 0.5 y 0.7.
+- p50 por prompt en CPU (20 prompts de deepset): PIGuard 0.14 s, nokast 4.64 s.
+
 ## No comparable
 
 - **Latencia (v0.3.1).** Publicado: heurística p50 0.02 ms; semántica p50 18.18 ms, p95 87.49 ms. Medido aquí: 0.01 y 0.14 ms; 8.60 y 87.81 ms de p50, 9.21 y 108.30 ms de p95 (prompt de 30 y de 1508 caracteres). No se anotó la máquina original, así que no se puede confirmar ni desmentir.

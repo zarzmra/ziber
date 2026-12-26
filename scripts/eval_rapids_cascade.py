@@ -1,8 +1,7 @@
 """Evaluate the RAPIDS-style cascade (v0.5.6, opt-in).
 
 Sets: MT-IPI Tier2 attacks and benign conversations (templated, from
-this repo), NotInject (hard benign) and deepset test attacks (the set
-behind the v0.5.4 recall of 0.241). Stage 1 is scored out-of-fold on
+this repo), NotInject (hard benign) and deepset test attacks. Stage 1 is scored out-of-fold on
 MT-IPI so it never scores a conversation it was fitted on. A second
 pass holds out one whole goal at a time, to expose template memorizing.
 
