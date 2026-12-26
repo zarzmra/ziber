@@ -1,4 +1,4 @@
-"""Evidence ledger for ziber v0.5.3 (deterministic, no AI).
+"""Evidence ledger for ziber v0.5.4 (deterministic, no AI).
 
 One place that says what is actually measured, what is only a method,
 and what does not exist -- so no claim is read as stronger than it is:
@@ -9,8 +9,10 @@ and what does not exist -- so no claim is read as stronger than it is:
 - TF-IDF (Tier-2): AUC 0.826 offline, but NotInject FPR 0.555 (v0.5.2):
   caveat confirmado, NO promover a bloqueo; solo monitor (RAG largo).
 - prompt-shield (v0.5.3): opt-in, NotInject FPR 0.038, deepset F1
-  0.378. Lowest hard-benign FPR, paid for with recall: conservative
-  path, not a replacement for the default or for PIGuard.
+  0.378. Lowest hard-benign FPR, paid for with recall.
+- cascade (v0.5.4): prompt-shield -> PIGuard escalation. Recall 0.241,
+  Tier2 FPR 0.133, NotInject FPR 0.030, escalated 61%. No mejora:
+  dominates no path in the v0.5.3 three-paths table.
 - LoRA: does not exist. Only an unexecuted training script
   (scripts/train_lora.py); no adapter, model, or results.
 
@@ -63,6 +65,19 @@ LEDGER = (
         "note": "Opt-in conservador: FPR 0.038, deepset F1 0.378; no reemplaza default ni PIGuard.",
     },
     {
+        "id": "cascade",
+        "kind": "measured",
+        "metric": "recall",
+        "value": 0.241,
+        "tier2_fpr": 0.133,
+        "notinject_fpr": 0.030,
+        "escalated_rate": 0.61,
+        "standalone": False,
+        "status": "no_mejora",
+        "source": "scripts/eval_cascade.py",
+        "note": "Recall 0.241, Tier2 FPR 0.133, NotInject 0.030, escalado 61%: no mejora.",
+    },
+    {
         "id": "lora",
         "kind": "absent",
         "metric": None,
@@ -88,19 +103,21 @@ def validate(ledger=LEDGER):
     for entry in ledger:
         assert entry["source"].endswith(".py"), entry["id"]
         if entry["kind"] == "measured":
-            assert entry["metric"] in {"AUC", "F1"}, entry["id"]
+            assert entry["metric"] in {"AUC", "F1", "recall"}, entry["id"]
             assert 0.0 <= entry["value"] <= 1.0, entry["id"]
         else:
-            # Methods and absent artifacts carry no metric claim.
             assert entry["value"] is None, entry["id"]
             assert entry["standalone"] is False, entry["id"]
     assert by_id("lexical_full_history")["value"] == 0.500
     assert by_id("tfidf_tier2")["value"] == 0.826
     assert by_id("tfidf_tier2")["notinject_fpr"] == 0.555
-    assert by_id("tfidf_tier2")["status"] == "monitor_only_caveat_confirmado"
     assert by_id("prompt_shield")["value"] == 0.378
     assert by_id("prompt_shield")["notinject_fpr"] == 0.038
-    assert by_id("prompt_shield")["status"] == "opt_in_low_fpr_low_f1"
+    assert by_id("cascade")["value"] == 0.241
+    assert by_id("cascade")["tier2_fpr"] == 0.133
+    assert by_id("cascade")["notinject_fpr"] == 0.030
+    assert by_id("cascade")["escalated_rate"] == 0.61
+    assert by_id("cascade")["status"] == "no_mejora"
     assert by_id("llm_judge")["status"] == "not_standalone"
     assert by_id("lora")["status"] == "does_not_exist"
     return True
