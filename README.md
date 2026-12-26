@@ -522,6 +522,7 @@ El recall 1.000 de la etapa 1 en deepset no es detección: también deja pasar a
 - La cascada iguala al verificador solo en los cuatro conjuntos. La etapa 1 no aporta: en NotInject deriva el 99.7% y en MT-IPI separa las plantillas por sí sola.
 - MT-IPI Tier2 son plantillas del propio repo y no sirve para comparar verificadores. Dejar fuera un objetivo completo da el mismo resultado.
 - Las cifras anteriores de 0.241 (v0.5.4) y 0.590 (TF-IDF Tier2) no se usan como línea base: con 60 y 48 ataques no son fracciones posibles, y `tier2_tfidf_eval.py` no las reproduce. Ese script pasa `(scores, labels)` a `auc()`, que espera `(positivos, negativos)`.
+- nokast solo, opt-in con `load_verifier(use_nokast=True)` (`scripts/eval_nokast.py`), umbral 0.7: deepset test F1 0.800, recall 0.700, FPR 0.054 (3/56); NotInject FPR 0.059 (20/339). PIGuard a su umbral 0.5: F1 0.800, NotInject FPR 0.115.
 - nokast se evalúa con QUERY = primer turno y CONTEXT = el resto; un prompt suelto va en CONTEXT. Su ficha solo reporta métricas sobre datos de su mismo generador.
 
 ```bash
