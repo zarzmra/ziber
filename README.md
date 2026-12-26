@@ -347,6 +347,22 @@ Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
+### v0.5.3: prompt-shield opt-in, tabla tres caminos, sin IA
+
+**Prompt-shield opt-in** (`src/prompt_shield.py`, `scripts/eval_prompt_shield.py`): a third-party prompt-injection classifier wrapped like PIGuard -- explicit opt-in, caller names the checkpoint (no pinned default model), never wired into the default detector, **sin IA** (no LLM judge, no embeddings). Same protocol as PIGuard: **NotInject FPR 0.038** pooled, **deepset F1 0.378**. The lowest hard-benign FPR measured so far, paid for with recall: it rarely flags benign prompts because it flags little at all.
+
+**Tabla tres caminos** (ninguno domina; cada uno paga en una moneda distinta):
+
+| Camino | NotInject FPR | Rendimiento | Rol |
+|---|---:|---|---|
+| PIGuard opt-in (v0.3.6) | 0.115 | deepset F1 0.800 | bloqueo opt-in: unico que pasa la barra FPR con F1 alto |
+| Prompt-shield opt-in (v0.5.3) | **0.038** | deepset F1 0.378 | conservador: donde el falso positivo es el error caro |
+| TFIDF Tier2 (v0.5.2) | 0.555 | Tier2 AUC 0.826 | solo monitor RAG largo, no promover a bloqueo |
+
+Defaults unchanged: heuristic-only; RAG guard, PIGuard and prompt-shield opt-in.
+
+| v0.5.3 | Prompt-shield opt-in? | FPR 0.038, deepset F1 0.378; tabla tres caminos, ninguno domina |
+
 ## Falsifiable hypotheses
 
 Each hypothesis states the observation that would refute it.
