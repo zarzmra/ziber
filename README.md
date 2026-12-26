@@ -504,6 +504,8 @@ Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield, cascada y
 
 ### v0.5.6: cascada estilo RAPIDS, medida, opt-in
 
+> RAPIDS-style cascade measured; no gain over the verifier alone. Números en auditoría: ver `evaluation/AUDIT.md`.
+
 **Cascada** (`src/rapids_cascade.py`): etapa 1 (TF-IDF Tier2, umbral 0.3) solo permite o deriva; etapa 2 (verificador, umbral 0.7) decide BLOCK. Sin verificador, o si falla, el veredicto es ESCALATE. No hay adaptador LoRA entrenado.
 
 | Conjunto | Métrica | Etapa 1 sola | PIGuard solo | Cascada PIGuard | nokast solo | Cascada nokast |
