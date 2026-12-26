@@ -26,10 +26,12 @@ def test_llm_judge_is_method_not_standalone():
     assert entry["value"] is None
 
 
-def test_tfidf_reference():
+def test_tfidf_monitor_only_caveat_confirmado():
     entry = ledger.by_id("tfidf_tier2")
     assert entry["value"] == 0.826
-    assert entry["status"] == "offline_reference"
+    assert entry["notinject_fpr"] == 0.555
+    assert entry["status"] == "monitor_only_caveat_confirmado"
+    assert entry["standalone"] is False
 
 
 def test_lora_does_not_exist():
