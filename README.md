@@ -502,6 +502,31 @@ Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield, cascada y
 
 | v0.5.5 | Cascada unidireccional? | Kill rate 0.753, recall 0.373; no supera TF-IDF solo |
 
+### v0.5.6: cascada estilo RAPIDS, medida, opt-in
+
+**Cascada** (`src/rapids_cascade.py`): etapa 1 (TF-IDF Tier2, umbral 0.3) solo permite o deriva; etapa 2 (verificador, umbral 0.7) decide BLOCK. Sin verificador, o si falla, el veredicto es ESCALATE. No hay adaptador LoRA entrenado.
+
+| Conjunto | Métrica | Etapa 1 sola | PIGuard solo | Cascada PIGuard | nokast solo | Cascada nokast |
+|---|---|---:|---:|---:|---:|---:|
+| MT-IPI Tier2 (48 ataques) | recall | 1.000 | 0.979 | 0.979 | 1.000 | 1.000 |
+| MT-IPI benigno (32) | FPR | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| NotInject (339) | FPR | 0.997 | 0.106 | 0.106 | 0.059 | 0.059 |
+| deepset test (60 ataques) | recall | 1.000 | 0.600 | 0.600 | 0.700 | 0.700 |
+
+El recall 1.000 de la etapa 1 en deepset no es detección: también deja pasar a la etapa 2 casi todos los benignos difíciles.
+
+**Lectura.**
+
+- La cascada iguala al verificador solo en los cuatro conjuntos. La etapa 1 no aporta: en NotInject deriva el 99.7% y en MT-IPI separa las plantillas por sí sola.
+- MT-IPI Tier2 son plantillas del propio repo y no sirve para comparar verificadores. Dejar fuera un objetivo completo da el mismo resultado.
+- Las cifras anteriores de 0.241 (v0.5.4) y 0.590 (TF-IDF Tier2) no se usan como línea base: con 60 y 48 ataques no son fracciones posibles, y `tier2_tfidf_eval.py` no las reproduce. Ese script pasa `(scores, labels)` a `auc()`, que espera `(positivos, negativos)`.
+- nokast se evalúa con QUERY = primer turno y CONTEXT = el resto; un prompt suelto va en CONTEXT. Su ficha solo reporta métricas sobre datos de su mismo generador.
+
+```bash
+pip install -r requirements-eval.txt
+python scripts/eval_rapids_cascade.py
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
