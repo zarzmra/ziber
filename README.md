@@ -492,6 +492,16 @@ tests/
 - [ ] Indirect injection via retrieved documents
 - [ ] Non-English prompts
 
+### v0.5.5: cascada unidireccional, kill 0.753 recall 0.373, no supera TF-IDF, sin IA
+
+**Cascada unidireccional** (`src/cascade.py`, `UnidirectionalCascadeDetector`, opt-in): stage 1 solo puede matar (clear/kill) un caso claro o escalarlo; nunca bloquea. Stage 2 (TF-IDF) decide solo los supervivientes. **Sin IA** (sin juez LLM, sin embeddings).
+
+**No supera TF-IDF.** Registrado: **kill rate 0.753** (75.3% muerto en stage 1, solo 24.7% escalado) pero **recall 0.373**: los ataques matados en stage 1 nunca llegan a TF-IDF, asi que el recall queda tapado por el kill rate y no supera a TF-IDF solo. Ahorra computo, pierde deteccion; queda como experimento opt-in, no recomendado sobre TF-IDF.
+
+Defaults unchanged: heuristic-only; RAG guard, PIGuard, prompt-shield, cascada y cascada unidireccional opt-in.
+
+| v0.5.5 | Cascada unidireccional? | Kill rate 0.753, recall 0.373; no supera TF-IDF solo |
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
