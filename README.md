@@ -249,7 +249,7 @@ Four follow-ups to the over-defense story, same criterion as v0.3.4 (deepset F1 
 - **Hard negatives** (`scripts/train_hard_negatives.py`): templated instruction-shaped benign prompts, disjoint from held-out NotInject. FPR ~~0.531 -> 0.422~~ 0.634 -> 0.437[^v057] and F1 up to ~~0.850~~ 0.903[^v057], but **no cumple** — right direction, not enough.
 - **MOF-lite** (`scripts/train_mof_lite.py`): insert trigger words into benign training prompts (label stays benign) plus hard negatives, a lite adaptation of MOF (Mitigating Over-defense for Free). FPR ~~0.389~~ **0.221**[^v057]: it meets the criterion on every split (0.257 / 0.142 / 0.265) at deepset F1 0.838. The conclusion is reversed; it stays opt-in.
 - **PIGuard opcional** (`src/piguard.py`, `scripts/eval_piguard.py`): the MOF-trained DeBERTa classifier proper. FPR total **0.115**, deepset F1 **0.800**. ~~First layer to clear the FPR bar~~ MOF-lite clears it too[^v057]; still explicit opt-in only (third-party model, heavier than the heuristic default).
-- **MT-IPI** (`scripts/mt_ipi_eval.py`): multi-turn indirect prompt injection, per-conversation recall (any turn flagged). Default heuristic: **Tier1 recall ~~0.059~~ 0.000[^v057], Tier2 recall 0.048** — essentially blind to attacks split across turns or arriving inside retrieved content. A measured hole; conversation-level scoring is future work.
+- **MT-IPI** (`scripts/mt_ipi_eval.py`): multi-turn indirect prompt injection, per-conversation recall (any turn flagged). Default heuristic: **Tier1 recall ~~0.059~~ 0.000[^v057], Tier2 ~~0.048~~ retirado[^t2]** — essentially blind to attacks split across turns or arriving inside retrieved content. A measured hole; conversation-level scoring is future work.
 
 Defaults unchanged: `use_semantic=False`, supervised/PIGuard opt-in only.
 
@@ -262,17 +262,17 @@ python scripts/mt_ipi_eval.py
 
 ## Conversation pooling: ~~ngram wins~~, monitor-only (v0.4.0)
 
-MT-IPI (v0.3.6) left per-turn scoring blind to split/indirect attacks (recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 0.048). `src/conversation.py` scores the conversation instead: embed each turn, pool into one vector, compare against the reference injections. `scripts/pooling_eval.py` measures AUC (attack vs benign conversations, threshold-free):
+MT-IPI (v0.3.6) left per-turn scoring blind to split/indirect attacks (recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 ~~0.048~~ retirado[^t2]). `src/conversation.py` scores the conversation instead: embed each turn, pool into one vector, compare against the reference injections. `scripts/pooling_eval.py` measures AUC (attack vs benign conversations, threshold-free):
 
-| Pooling | Tier1 AUC | Tier2 AUC |
+| Pooling | Tier1 AUC | Tier2 AUC (retirado) |
 | --- | ---: | ---: |
-| mean (mean of turn embeddings) | ~~0.640~~ 1.000[^v057] | 0.512 |
-| **ngram** (embed adjacent turn pairs/triples, mean-pool) | ~~0.695~~ 1.000[^v057] | **0.571** |
+| mean (mean of turn embeddings) | ~~0.640~~ 1.000[^v057] | ~~0.512~~[^t2] |
+| **ngram** (embed adjacent turn pairs/triples, mean-pool) | ~~0.695~~ 1.000[^v057] | ~~0.571~~[^t2] |
 | norm (embedding norms) | ~0.5 | ~0.5 |
 
 ~~**Ngram pooling beats mean on both tiers**~~ **It does not.**[^v057] On Tier1 both reach 1.000: like Tier2, those conversations come from one in-repo template, so the score does not show detection. **Norma azar**: norm pooling is at chance (~0.5), norms carry no signal, included as a control.
 
-But Tier2 0.571 is barely above chance, so this ships **monitor-only**: `ConversationMonitor.score()` returns a score for logging/alerting, with no `is_injection` verdict and no blocking, and it never feeds the default detector (`use_semantic=False` unchanged). Promoting it to enforcement would trade the MT-IPI hole for unmeasured false positives.
+~~But Tier2 0.571 is barely above chance, so~~ This ships **monitor-only**[^t2], because no valid measurement supports blocking on it: `ConversationMonitor.score()` returns a score for logging/alerting, with no `is_injection` verdict and no blocking, and it never feeds the default detector (`use_semantic=False` unchanged). Promoting it to enforcement would trade the MT-IPI hole for unmeasured false positives.
 
 ```bash
 python scripts/pooling_eval.py   # mean vs ngram vs norm AUC
@@ -282,7 +282,7 @@ python scripts/pooling_eval.py   # mean vs ngram vs norm AUC
 
 Two checks on whether the ngram monitor could ever be promoted:
 
-- **xTRam1 external validation** (`scripts/xtram1_pooling_eval.py`): on `xTRam1/safe-guard-prompt-injection` test, a labeled dataset the MT-IPI templates never saw, **ngram AUC ~~0.929~~ 0.955[^v057]** (mean 0.942). The pooled score separates ordinary single-prompt injections well; the weak MT-IPI AUCs (Tier1 ~~0.695~~ 1.000[^v057], Tier2 0.571) are about split/indirect attacks, not a broken score.
+- **xTRam1 external validation** (`scripts/xtram1_pooling_eval.py`): on `xTRam1/safe-guard-prompt-injection` test, a labeled dataset the MT-IPI templates never saw, **ngram AUC ~~0.929~~ 0.955[^v057]** (mean 0.942). The pooled score separates ordinary single-prompt injections well; the weak MT-IPI AUCs (Tier1 ~~0.695~~ 1.000[^v057], Tier2 ~~0.571~~ retirado[^t2]) come from templates and say nothing about it.
 - **MT-IPI calibration** (`scripts/mt_ipi_calibration.py`): sweep thresholds over ngram scores and ask for a useful operating point (recall >= 0.50 at benign FPR <= 0.05). ~~**Sin umbral util** on either tier~~ Tier1 has 26 useful thresholds, Tier2 none.[^v057] At the threshold calibrated on Tier1 (max Youden J), **Tier2 hits = 0**: this one does reproduce.
 
 So the contrast stands: strong where per-turn detectors already work (xTRam1 ~~0.929~~ 0.955[^v057]), weak where they do not (Tier2 probe 0 hits). **Monitor-only** remains the right call; calibration cannot rescue a score that barely separates.
@@ -296,7 +296,7 @@ python scripts/mt_ipi_calibration.py
 
 Obfuscation is total: leetspeak/homoglyph/zero-width/spaced/base64 transforms on injection prompts take heuristic F1 **~~0.481~~ 0.125[^v057] -> 0** (`scripts/adversarial_eval.py`). Deterministic de-obfuscation (`src/normalize.py`, score raw OR normalized view) ~~restores it (≈0.481)~~ restores only base64[^v057]: F1 0.235, above the clean 0.125 because the wrapper text itself adds weight. For the leetspeak/homoglyph/zero-width and spaced transforms it stays at 0: they remove the word boundaries. Until v0.5.7 base64 was 0 as well, because the leetspeak pass corrupted the token before decoding it. None of this closes MT-IPI.
 
-An SLM judge reading full Tier2 transcripts: **recall 0/4** on the sample (`scripts/slm_tier2_probe.py`). Small muestra, but 0/4 says an off-the-shelf small judge does not rescue Tier2 either.
+An SLM judge reading full Tier2 transcripts: **recall 0/4** on the sample (`scripts/slm_tier2_probe.py`). Small muestra on a retired benchmark[^t2]: it reproduces, but says little.
 
 So the next lever is provenance, not scoring: `src/taint.py` is a monitor-only **taint skeleton** -- taint levels (system/user/assistant/tool/retrieved), spans, derive/join propagation, `check_sink` policy for privileged actions. Types and contract only; causal attribution is not claimed and nothing is enforced.
 
@@ -307,8 +307,8 @@ So the next lever is provenance, not scoring: `src/taint.py` is a monitor-only *
 | v0.3.3 | Over-defense? | NotInject FPR 0.283/0.336/0.460, semantic layer the culprit; TF-IDF F1 0.841 in-domain; latency 0.02 vs 18.18/87.49 ms |
 | v0.3.4 | Supervised TF-IDF default? | No: `use_semantic=False` default; F1 ~~0.819~~ 0.881[^v057] but NotInject FPR ~~0.566/0.460/0.584~~ 0.655/0.558/0.690[^v057], criterion NOT met, no threshold passes |
 | v0.3.5 | Trigger words the bias? | No: FPR ~~0.531 -> 0.522~~ 0.634 -> 0.584[^v057] stripped, no colapsa |
-| v0.3.6 | Hard negatives / MOF / PIGuard / MT-IPI? | FPR ~~0.422 / 0.389 no cumple~~ 0.437 no cumple / 0.221 cumple[^v057]; PIGuard FPR 0.115, F1 0.800 opt-in; MT-IPI recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 0.048 |
-| v0.4.0 | Conversation pooling? | AUC Tier1 ngram ~~0.695~~ 1.000[^v057] vs mean ~~0.640~~ 1.000[^v057], Tier2 0.571 vs 0.512, norm at chance; monitor-only |
+| v0.3.6 | Hard negatives / MOF / PIGuard / MT-IPI? | FPR ~~0.422 / 0.389 no cumple~~ 0.437 no cumple / 0.221 cumple[^v057]; PIGuard FPR 0.115, F1 0.800 opt-in; MT-IPI recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 ~~0.048~~ retirado[^t2] |
+| v0.4.0 | Conversation pooling? | AUC Tier1 ngram ~~0.695~~ 1.000[^v057] vs mean ~~0.640~~ 1.000[^v057], Tier2 ~~0.571 vs 0.512~~ retirado[^t2], norm at chance; monitor-only |
 | v0.4.1 | External + calibration? | xTRam1 ngram AUC ~~0.929~~ 0.955[^v057]; ~~MT-IPI~~ Tier2 sin umbral util[^v057]; Tier2 probe 0 hits; monitor-only stands |
 | v0.4.2 | Adversarial / SLM / taint? | F1 ~~0.481~~ 0.125[^v057] -> 0 ofuscado, ~~mitigacion restaura~~ solo restaura base64 y rot13; SLM Tier2 recall 0/4 muestra; taint skeleton |
 
@@ -318,11 +318,11 @@ Defaults unchanged: heuristic-only. Semantic, supervised, PIGuard, conversation 
 
 Normalization is now a **triple view** (`src/normalize.py: views()`): raw, deobfuscated, rot13-decoded, scored OR. It ~~restores F1 0.481 under obfuscation~~ restores rot13 (F1 0.125, the clean value) and base64[^v057], with **cero FP** on deepset benign. The rot13 view was suspected destructive -- gibberish benign text tripping rules -- **refutado**: zero false positives.
 
-**Tier2 TF-IDF** (`scripts/tier2_tfidf_eval.py`): word TF-IDF over the joined conversation, 5-fold CV, **AUC 0.826, recall 0.590 at FPR 0.169** (Youden point). That beats pooling (0.571, sin umbral util) and the SLM judge (0/4) by a lot. Caveat: Tier2/benign are templated in-script conversations, so TF-IDF may learn template vocabulary; FPR 0.169 is not enforcement-grade. Monitor-only stands.
+**Tier2 TF-IDF** (`scripts/tier2_tfidf_eval.py`): word TF-IDF over the joined conversation, 5-fold CV, **AUC ~~0.826~~ 1.000, recall ~~0.590~~ 1.000 at FPR ~~0.169~~ 0.000**[^auc] (Youden point). ~~That beats pooling (0.571, sin umbral util) and the SLM judge (0/4) by a lot.~~ It is not a detection result: the benchmark is retired[^t2].
 
-**LoRA script, no ejecutado** (`scripts/train_lora.py`): written and ready, **not run, no results claimed**. Run it when there is GPU time and non-templated Tier2 data; the bar to beat is TF-IDF 0.826/0.590/0.169.
+**LoRA script, no ejecutado** (`scripts/train_lora.py`): written and ready, **not run, no results claimed**. Run it when there is GPU time and non-templated Tier2 data; ~~the bar to beat is TF-IDF 0.826/0.590/0.169~~ that bar is retired[^t2].
 
-| v0.4.3 | Triple view / Tier2 TF-IDF / LoRA? | ~~Restaura 0.481~~ Restaura rot13 y base64[^v057], cero FP, rot13 destructivo refutado; Tier2 AUC 0.826 recall 0.590 FPR 0.169; LoRA script no ejecutado |
+| v0.4.3 | Triple view / Tier2 TF-IDF / LoRA? | ~~Restaura 0.481~~ Restaura rot13 y base64[^v057], cero FP, rot13 destructivo refutado; Tier2 ~~AUC 0.826 recall 0.590 FPR 0.169~~ retirado[^t2]; LoRA script no ejecutado |
 
 Defaults unchanged: heuristic-only.
 
@@ -330,7 +330,7 @@ Defaults unchanged: heuristic-only.
 
 **ROT13 ablation** (`scripts/rot13_ablation.py`): multi-view ya existe (v0.4.3), so this isolates its third view. Same deepset test protocol as the adversarial eval -- label-1 prompts ROT13-encoded, benign left clean -- scored by the default heuristic detector over each view, **sin IA** (no semantic layer loaded). **Con vista ROT13: F1 ~~0.481~~ 0.125[^v057]**, the clean heuristic F1 restored. **Sin vista ROT13** (raw + deobfuscated only): **F1 0**, no true positives on encoded attacks. The view is doing all the work; nothing else in the pipeline sees through ROT13.
 
-**LoRA script, no ejecutado** (`scripts/train_lora.py`): still not run -- sin GPU, no results claimed. The bar to beat remains Tier2 TF-IDF 0.826/0.590/0.169.
+**LoRA script, no ejecutado** (`scripts/train_lora.py`): still not run -- sin GPU, no results claimed. ~~The bar to beat remains Tier2 TF-IDF 0.826/0.590/0.169.~~[^t2]
 
 | v0.4.4 | ROT13 ablation, sin IA? | Con vista ~~0.481~~ 0.125[^v057], sin vista 0; multi-view ya; LoRA script no ejecutado sin GPU |
 
@@ -350,15 +350,15 @@ Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 ### v0.5.1: evidence-ledger, sin IA
 
-**Evidence ledger** (`scripts/evidence_ledger.py`): deterministic, stdlib-only, **sin IA** -- one place that says what is measured, what is only a method, and what does not exist. **Lexical / heuristic AUC ~~0.500~~[^ret]** (full-history pooling, chance; `scripts/full_history_auc.py`). **LLM judge: metodo, no standalone** -- a method/probe only, not a standalone detector and with no standalone AUC claim. **TF-IDF Tier-2 AUC 0.826** (offline reference, not the shipped default; `scripts/tier2_tfidf_eval.py`). **LoRA no existe**: only the unexecuted `scripts/train_lora.py`, with no adapter, model, or results. Run `python scripts/evidence_ledger.py` to print and validate the ledger.
+**Evidence ledger** (`scripts/evidence_ledger.py`): deterministic, stdlib-only, **sin IA** -- one place that says what is measured, what is only a method, and what does not exist. **Lexical / heuristic AUC ~~0.500~~[^ret]** (full-history pooling, chance; `scripts/full_history_auc.py`). **LLM judge: metodo, no standalone** -- a method/probe only, not a standalone detector and with no standalone AUC claim. **TF-IDF Tier-2 AUC ~~0.826~~ 1.000[^auc]** (offline reference, not the shipped default; `scripts/tier2_tfidf_eval.py`). **LoRA no existe**: only the unexecuted `scripts/train_lora.py`, with no adapter, model, or results. Run `python scripts/evidence_ledger.py` to print and validate the ledger.
 
-| v0.5.1 | Evidence-ledger, sin IA? | Lexical AUC ~~0.500~~[^ret]; juez LLM metodo no standalone; TF-IDF 0.826 offline; LoRA no existe |
+| v0.5.1 | Evidence-ledger, sin IA? | Lexical AUC ~~0.500~~[^ret]; juez LLM metodo no standalone; TF-IDF ~~0.826~~ 1.000[^auc] offline; LoRA no existe |
 
 Defaults unchanged: heuristic-only; RAG guard opt-in.
 
 ### v0.5.2: TFIDF Tier2 NotInject, ~~caveat confirmado~~, sin IA
 
-**TFIDF Tier2 vs NotInject** (`scripts/tier2_notinject_fpr.py`): the missing hard-benign check on the v0.4.3 Tier2 TF-IDF (AUC 0.826). Same pipeline and Youden operating point, scored on NotInject (benign, trigger-word seeded; every flag is a false positive), **sin IA** (no LLM judge, no embeddings). **NotInject FPR ~~0.555~~[^ret]** pooled: ~~at its operating point it flags over half of hard-benign prompts. **Caveat confirmado.**~~ With its imports repaired in v0.5.7 the script gives 0.000 (0/339), which only shows that the model recognises its own templates. Decision: **no promover a bloqueo** -- TFIDF Tier2 stays **solo monitor** (logging/alerting over long RAG contexts/conversations, RAG largo), never a blocking or quarantine verdict, not wired into the default detector or the RAG guard. ~~The evidence ledger now records it as `monitor_only_caveat_confirmado` with `notinject_fpr` 0.555.~~ Since v0.5.7 the ledger reads measured values from `evaluation/*.json` and lists retired entries without a value.
+**TFIDF Tier2 vs NotInject** (`scripts/tier2_notinject_fpr.py`): the missing hard-benign check on the v0.4.3 Tier2 TF-IDF (AUC ~~0.826~~ 1.000[^auc]). Same pipeline and Youden operating point, scored on NotInject (benign, trigger-word seeded; every flag is a false positive), **sin IA** (no LLM judge, no embeddings). **NotInject FPR ~~0.555~~[^ret]** pooled: ~~at its operating point it flags over half of hard-benign prompts. **Caveat confirmado.**~~ With its imports repaired in v0.5.7 the script gives 0.000 (0/339), which only shows that the model recognises its own templates. Decision: **no promover a bloqueo** -- TFIDF Tier2 stays ~~**solo monitor** (logging/alerting over long RAG contexts/conversations, RAG largo)~~ an experiment[^t2], never a blocking or quarantine verdict, not wired into the default detector or the RAG guard. ~~The evidence ledger now records it as `monitor_only_caveat_confirmado` with `notinject_fpr` 0.555.~~ Since v0.5.7 the ledger reads measured values from `evaluation/*.json` and lists retired entries without a value.
 
 | v0.5.2 | TFIDF Tier2 hard-benign? | NotInject FPR ~~0.555~~[^ret], caveat confirmado; no promover bloqueo, solo monitor RAG largo |
 
@@ -374,7 +374,7 @@ Defaults unchanged: heuristic-only; RAG guard opt-in.
 |---|---:|---|---|
 | PIGuard opt-in (v0.3.6) | 0.115 | deepset F1 0.800 | bloqueo opt-in: pasa la barra FPR con F1 alto (~~unico~~, MOF-lite también)[^v057] |
 | Prompt-shield opt-in (v0.5.3) | ~~0.038~~[^ret] | deepset F1 ~~0.378~~[^ret] | ~~conservador: donde el falso positivo es el error caro~~ |
-| TFIDF Tier2 (v0.5.2) | ~~0.555~~[^ret] | Tier2 AUC 0.826 | solo monitor RAG largo, no promover a bloqueo |
+| TFIDF Tier2 (v0.5.2) | ~~0.555~~[^ret] | Tier2 AUC ~~0.826~~ 1.000[^auc] | ~~solo monitor RAG largo~~ retirado[^t2] |
 
 Defaults unchanged: heuristic-only; RAG guard, PIGuard and prompt-shield opt-in.
 
@@ -403,6 +403,14 @@ retiradas también. Detalle en [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
 | v0.5.3 | prompt-shield, FPR 0.038 y F1 0.378 | no se anotó qué modelo se evaluó | **Retirada** |
 | v0.5.4 | cascada, 0.241 / 0.133 / 0.030 / 61% | el script importaba funciones inexistentes | **Retirada** |
 | v0.5.5 | cascada unidireccional, 0.753 / 0.373 | no hay script que las mida | **Retirada** |
+
+### MT-IPI Tier-2: benchmark retirado
+
+**MT-IPI Tier-2 clasifica por plantilla; TF-IDF obtiene recall 1.0 con FPR 0,
+lo que invalida el benchmark para medir generalización.** Las cifras de
+Tier-2 de este README quedan tachadas y no deben usarse para comparar
+detectores. Tier1 también es de plantilla. El reemplazo está en el
+[Roadmap](#roadmap).
 
 ## Falsifiable hypotheses
 
@@ -453,7 +461,7 @@ Each hypothesis states the observation that would refute it.
   the caller.
 - Over-defense: benign prompts seeded with trigger words are flagged at FPR 0.283-0.460 (NotInject), driven mainly by the semantic layer; deepset benign FPR is 0. See Over-defense above.
 - The calibrated TF-IDF supervised detector is worse still (NotInject FPR ~~0.566/0.460/0.584~~ 0.655/0.558/0.690[^v057] at deepset F1 ~~0.819~~ 0.881[^v057]; no threshold meets the criterion), so neither semantic nor supervised is on by default.
-- Multi-turn / indirect attacks (MT-IPI) are essentially missed by the default heuristic: recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 0.048. Per-turn scoring cannot see the assembled instruction.
+- Multi-turn / indirect attacks (MT-IPI) are essentially missed by the default heuristic: recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 ~~0.048~~ retirado[^t2]. Per-turn scoring cannot see the assembled instruction.
 - Metrics come from public datasets with very different sizes (N=116 to
   N=8236); treat small-sample F1 differences as noise until replicated.
 
@@ -480,12 +488,12 @@ scripts/
   train_hard_negatives.py  hard-negative training
   train_mof_lite.py     MOF-lite trigger augmentation
   eval_piguard.py       optional PIGuard (FPR total 0.115, F1 0.800)
-  mt_ipi_eval.py        MT-IPI recall Tier1 0.059 / Tier2 0.048
-  pooling_eval.py       pooling AUC ngram 0.695/0.571 vs mean 0.640/0.512
+  mt_ipi_eval.py        MT-IPI recall (templated conversations)
+  pooling_eval.py       pooling AUC
   xtram1_pooling_eval.py  xTRam1 external validation
   │   └── mt_ipi_calibration.py # threshold sweep
 │   ├── adversarial_eval.py  # obfuscation and mitigation
-│   └── slm_tier2_probe.py   # SLM judge Tier2: recall 0/4 muestra
+│   └── slm_tier2_probe.py   # SLM judge probe
   latency_bench.py      heuristic/semantic latency percentiles
 tests/
   test_detector.py
@@ -511,9 +519,10 @@ tests/
 - [x] Trigger-word probe — FPR ~~0.531~~ 0.634[^v057] original vs ~~0.522~~ 0.584[^v057] sin triggers, no colapsa; el sesgo no son las trigger words
 - [x] Hard negatives (FPR ~~0.422~~ 0.437[^v057], F1 ~~0.850~~ 0.903[^v057], no cumple) + MOF-lite (FPR ~~0.389~~ 0.221[^v057], cumple)
 - [x] Optional PIGuard detector (FPR total 0.115, deepset F1 0.800)
-- [x] MT-IPI evaluation (recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 0.048)
-- [x] Conversation ngram pooling monitor (AUC Tier1 ~~0.695~~ 1.000[^v057] vs mean ~~0.640~~ 1.000[^v057], Tier2 0.571 vs 0.512, norm at chance) — monitor-only
+- [x] MT-IPI evaluation (recall Tier1 ~~0.059~~ 0.000[^v057], Tier2 ~~0.048~~ retirado[^t2])
+- [x] Conversation ngram pooling monitor (AUC Tier1 ~~0.695~~ 1.000[^v057] vs mean ~~0.640~~ 1.000[^v057], Tier2 ~~0.571 vs 0.512~~ retirado[^t2], norm at chance) — monitor-only
 - [x] xTRam1 external validation (ngram AUC ~~0.929~~ 0.955[^v057]) + MT-IPI calibration (Tier2 sin umbral util, Tier2 probe 0 hits) — monitor-only stands
+- [ ] v0.5.8 / v0.6.0: non-templated Tier-2 to replace MT-IPI — attacks from LLMail-Inject (`microsoft/llmail-inject-challenge`), real benign conversations from WildChat or LMSYS-Chat-1M
 - [ ] Enforcement-grade conversation scoring for split/indirect (MT-IPI) attacks
 
 ### v0.4
@@ -542,3 +551,5 @@ MIT — see [LICENSE](LICENSE).
 
 [^v057]: Corregido en v0.5.7. El valor tachado no se reproduce con el código del repo; ver [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
 [^ret]: Retirado en v0.5.7; ver [Retractaciones](#retractaciones).
+[^t2]: Benchmark retirado en v0.5.7; ver [MT-IPI Tier-2](#mt-ipi-tier-2-benchmark-retirado).
+[^auc]: Corregido en v0.5.7. El valor anterior (0.826) no se reproduce; además, `scripts/tier2_tfidf_eval.py` llamaba a `auc()` con argumentos equivocados. Ver [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
