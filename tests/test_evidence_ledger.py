@@ -57,3 +57,14 @@ def test_render_shows_all_entries():
     assert "0.500" in rendered
     assert "0.826" in rendered
     assert "0.378" in rendered
+
+
+def test_cascade_no_mejora():
+    entry = ledger.by_id("cascade")
+    assert entry["metric"] == "recall"
+    assert entry["value"] == 0.241
+    assert entry["tier2_fpr"] == 0.133
+    assert entry["notinject_fpr"] == 0.030
+    assert entry["escalated_rate"] == 0.61
+    assert entry["status"] == "no_mejora"
+    assert entry["standalone"] is False
