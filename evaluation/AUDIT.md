@@ -32,7 +32,7 @@ Con el código de los commits 18b9a45 y 9907c16 y las librerías actuales, el F1
 
 - SLM Tier2 recall 0/4 (v0.4.2).
 - 0 hits en Tier2 con el umbral calibrado en Tier1 (v0.4.1).
-- 0 falsos positivos de las tres vistas en benignos de deepset (v0.4.2).
+- 0 falsos positivos de las tres vistas en benignos de deepset (v0.4.3).
 - Fuera del rango pedido: FPR NotInject semántico 0.283 / 0.336 / 0.460, TF-IDF F1 0.841, PIGuard 0.115 / 0.800.
 
 ## Fallos de código encontrados (sin corregir)
