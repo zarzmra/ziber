@@ -1,0 +1,5 @@
+{
+  "tier2_tfidf_auc": 1.0,
+  "recall_at_youden": 1.0,
+  "fpr_at_youden": 0.0
+}

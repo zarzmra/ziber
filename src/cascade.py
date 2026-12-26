@@ -1,37 +1,19 @@
 """Optional two-stage cascade (v0.5.4, opt-in only, sin IA).
 
-Idea: let the conservative prompt-shield (v0.5.3, NotInject FPR 0.038,
-deepset F1 0.378) decide the clear cases and escalate only its
-uncertain band to PIGuard (v0.3.6, FPR 0.115, F1 0.800), hoping to
+Idea: let the conservative prompt-shield (v0.5.3) decide the clear cases and escalate only its
+uncertain band to PIGuard, hoping to
 keep shield-level false positives with PIGuard-level recall while
 paying the heavier model only on a fraction of traffic.
 
-Recorded v0.5.4 evaluation (scripts/eval_cascade.py):
-
-- recall 0.241
-- Tier2 benign FPR 0.133
-- NotInject FPR 0.030
-- escalated 61% of inputs to stage 2
-
-No mejora. NotInject FPR improves slightly (0.038 -> 0.030) but recall
-collapses to 0.241 -- the shield's clear-benign band swallows most
-attacks before PIGuard ever sees them -- Tier2 FPR 0.133 is no better
-than PIGuard alone, and 61% escalation means the cascade barely saves
-compute either. It dominates no path in the v0.5.3 three-paths table.
-Kept as opt-in experiment code only; not wired into the default
-detector, not recommended over any single path.
+Retired in v0.5.7: the recorded figures cannot be reproduced. See
+evaluation/AUDIT.md.
+Opt-in experiment code only; not wired into the default detector.
 
 Sin IA: no LLM judge, no semantic embeddings; two classifiers and a
 threshold band. Stages are any objects with score(text) -> float.
 """
 
 from __future__ import annotations
-
-RECORDED_RECALL = 0.241
-RECORDED_TIER2_FPR = 0.133
-RECORDED_NOTINJECT_FPR = 0.030
-RECORDED_ESCALATED_RATE = 0.61
-VERDICT = "no_mejora"
 
 
 class CascadeDetector:
@@ -66,13 +48,7 @@ class CascadeDetector:
 # --- v0.5.5: cascada unidireccional (opt-in, sin IA) ---
 # Stage 1 solo puede matar (clear/kill) un caso claro o escalarlo;
 # nunca bloquea. Stage 2 (TF-IDF) decide solo los supervivientes.
-# Registrado: kill rate 0.753, recall 0.373. No supera TF-IDF solo:
-# los ataques matados en stage 1 nunca llegan a TF-IDF, asi que el
-# recall queda tapado por el kill rate. Solo experimento opt-in;
-# no es el detector por defecto ni se recomienda sobre TF-IDF.
-RECORDED_UNIDIRECTIONAL_KILL_RATE = 0.753
-RECORDED_UNIDIRECTIONAL_RECALL = 0.373
-UNIDIRECTIONAL_VERDICT = "no_supera_tfidf"
+# Cifras de v0.5.5 retiradas en v0.5.7: ver evaluation/AUDIT.md.
 
 
 class UnidirectionalCascadeDetector:

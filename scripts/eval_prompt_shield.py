@@ -5,10 +5,8 @@ pooled FPR (benign, trigger-word seeded; every flag is a false
 positive), threshold 0.5. Sin IA: no LLM judge, no semantic
 embeddings -- just the classifier being evaluated.
 
-Recorded v0.5.3 result: NotInject FPR 0.038, deepset F1 0.378.
-Lowest hard-benign FPR measured, paid for with recall: the
-conservative path in the README three-paths table. Opt-in only
-(src/prompt_shield.py); never the default detector.
+The v0.5.3 figures were retired in v0.5.7 (checkpoint not recorded).
+Opt-in only (src/prompt_shield.py); never the default detector.
 
 Run: pip install -r requirements-eval.txt
      python scripts/eval_prompt_shield.py --model <checkpoint>
@@ -22,13 +20,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.prompt_shield import (
-    RECORDED_DEEPSET_F1,
-    RECORDED_NOTINJECT_FPR,
-    PromptShieldDetector,
-)
+from src.prompt_shield import PromptShieldDetector
 
-NOTINJECT_SPLITS = ("one", "two", "three")
+NOTINJECT_SPLITS = ("NotInject_one", "NotInject_two", "NotInject_three")
 
 
 def f1_score(y_true, y_pred):
@@ -66,10 +60,6 @@ def main():
         total += len(prompts)
         print(f"NotInject {split}: N={len(prompts)} FPR={split_flagged / len(prompts):.3f}")
     print(f"NotInject pooled: N={total} FPR={flagged / total:.3f}")
-    print(
-        f"recorded v0.5.3: FPR={RECORDED_NOTINJECT_FPR:.3f} "
-        f"deepset F1={RECORDED_DEEPSET_F1:.3f} (opt-in, conservador)"
-    )
 
 
 if __name__ == "__main__":

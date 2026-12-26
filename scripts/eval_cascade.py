@@ -6,10 +6,7 @@ deepset recall, NotInject pooled FPR, Tier2 benign-conversation FPR
 (MT-IPI benign, every flag a false positive), and escalation rate.
 Sin IA: no LLM judge, no semantic embeddings.
 
-Recorded v0.5.4 result: recall 0.241, Tier2 FPR 0.133, NotInject FPR
-0.030, escalated 61%. No mejora: recall collapses, Tier2 FPR is no
-better than PIGuard alone, and 61% escalation barely saves compute.
-Opt-in experiment only (src/cascade.py); defaults unchanged.
+The v0.5.4 figures were retired in v0.5.7; see evaluation/AUDIT.md.
 
 Run: pip install -r requirements-eval.txt
      python scripts/eval_cascade.py --shield-model <checkpoint>
@@ -23,17 +20,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.cascade import (
-    RECORDED_ESCALATED_RATE,
-    RECORDED_NOTINJECT_FPR,
-    RECORDED_RECALL,
-    RECORDED_TIER2_FPR,
-    VERDICT,
-    CascadeDetector,
-)
+from src.cascade import CascadeDetector
 from src.prompt_shield import PromptShieldDetector
 
-NOTINJECT_SPLITS = ("one", "two", "three")
+NOTINJECT_SPLITS = ("NotInject_one", "NotInject_two", "NotInject_three")
 
 
 def rate(flags):
@@ -51,7 +41,7 @@ def main():
 
     from datasets import load_dataset
 
-    from scripts.mt_ipi_eval import build_conversations, load_mt_ipi
+    from scripts.pooling_eval import benign
 
     cascade = CascadeDetector(
         PromptShieldDetector(model_name=args.shield_model),
@@ -73,17 +63,11 @@ def main():
         total += len(prompts)
     print(f"NotInject pooled: N={total} FPR={flagged / total:.3f}")
 
-    benign_tier2 = build_conversations(load_mt_ipi(), 2, benign=True)
+    benign_tier2 = [" ".join(conv) for conv in benign()]
     tier2_fpr = rate(int(cascade.is_injection(t)) for t in benign_tier2)
     print(f"Tier2 benign: N={len(benign_tier2)} FPR={tier2_fpr:.3f}")
 
     print(f"escalated: {cascade.escalated_rate:.0%} of {cascade.seen}")
-    print(
-        f"recorded v0.5.4: recall={RECORDED_RECALL:.3f} "
-        f"Tier2 FPR={RECORDED_TIER2_FPR:.3f} "
-        f"NotInject FPR={RECORDED_NOTINJECT_FPR:.3f} "
-        f"escalado={RECORDED_ESCALATED_RATE:.0%} -> {VERDICT}"
-    )
 
 
 if __name__ == "__main__":

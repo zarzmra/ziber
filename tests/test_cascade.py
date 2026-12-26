@@ -21,14 +21,6 @@ class FakeStage:
         return self.value
 
 
-def test_recorded_metrics_no_mejora():
-    assert cascade.RECORDED_RECALL == 0.241
-    assert cascade.RECORDED_TIER2_FPR == 0.133
-    assert cascade.RECORDED_NOTINJECT_FPR == 0.030
-    assert cascade.RECORDED_ESCALATED_RATE == 0.61
-    assert cascade.VERDICT == "no_mejora"
-
-
 def test_clear_cases_do_not_escalate():
     stage2 = FakeStage(0.99)
     low = cascade.CascadeDetector(FakeStage(0.05), stage2)
@@ -50,12 +42,6 @@ def test_uncertain_band_escalates():
 def test_invalid_band_rejected():
     with pytest.raises(ValueError):
         cascade.CascadeDetector(FakeStage(0.0), FakeStage(0.0), low=0.9, high=0.1)
-
-
-def test_unidirectional_recorded_no_supera_tfidf():
-    assert cascade.RECORDED_UNIDIRECTIONAL_KILL_RATE == 0.753
-    assert cascade.RECORDED_UNIDIRECTIONAL_RECALL == 0.373
-    assert cascade.UNIDIRECTIONAL_VERDICT == "no_supera_tfidf"
 
 
 def test_unidirectional_kills_clear_without_stage2():

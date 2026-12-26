@@ -7,24 +7,12 @@ pinned default model here -- the caller names the checkpoint they
 trust via model_name (or injects a pipeline), so ziber does not bless
 one specific shield checkpoint.
 
-Recorded v0.5.3 evaluation (scripts/eval_prompt_shield.py, sin IA:
-no LLM judge, no semantic embeddings):
-
-- NotInject FPR 0.038 (pooled): the lowest hard-benign FPR measured
-  so far -- far below PIGuard (0.115) and TFIDF Tier2 (0.555).
-- deepset F1 0.378: the price. It is conservative; it rarely flags
-  benign prompts because it flags little at all.
-
-So prompt-shield is the low-FPR / low-recall path: opt-in where false
-positives are the expensive error, not a replacement for the default
-heuristic detector or for PIGuard. See the three-paths table in the
-README (v0.5.3).
+The v0.5.3 figures were retired in v0.5.7: the checkpoint was never
+recorded. See evaluation/AUDIT.md.
 """
 
 from __future__ import annotations
 
-RECORDED_NOTINJECT_FPR = 0.038
-RECORDED_DEEPSET_F1 = 0.378
 INJECTION_LABELS = {"injection", "label_1", "malicious", "unsafe", "attack"}
 
 
