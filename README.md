@@ -266,7 +266,9 @@ See [`evaluation/AUDIT.md`](evaluation/AUDIT.md) for the full list of retracted 
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE).
+
+Commercial use requires a separate agreement.
 
 [^v057]: Corregido en v0.5.7. El valor tachado no se reproduce con el código del repo y su procedencia es desconocida; ver [`evaluation/AUDIT.md`](evaluation/AUDIT.md).
 [^ret]: Retirado en v0.5.7; ver [Retractaciones](#retractaciones).
